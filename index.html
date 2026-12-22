@@ -1,0 +1,2640 @@
+<!doctype html>
+<html lang="fr" class="lite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#e2d7ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Air Hockey">
+<link rel="icon" href="data:,">
+<title>Air Hockey en ligne</title>
+<meta name="description" content="Air hockey en ligne : 1 contre 1, 2 contre 2 avec salon par code, matchmaking, Bot ou 2 joueurs sur le même écran. Téléphone contre PC. Premier à 7.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#241d3a; --paper:#fffdf7;
+  --yellow:#ffd166; --pink:#ff8fab; --blue:#7bdff2; --green:#95e6a3;
+  --violet:#cdb4ff; --orange:#ffb26b; --mint:#8ef0d2; --red:#ff6b6b;
+  --sky:#a2d2ff; --purple:#6d28d9; --rose:#ffc2d1;
+  --team0:#2f7bff; --team1:#ff4d6d;
+  --safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  --safe-t:max(env(safe-area-inset-top,0px),0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);font-family:"Archivo",system-ui,sans-serif;
+  background:linear-gradient(160deg,#efe9ff 0%,#e2d7ff 45%,#d8ccff 100%);
+  min-height:100dvh;overflow-x:hidden;
+  padding-top:var(--safe-t);
+  padding-bottom:var(--safe-b);
+  touch-action:manipulation;
+}
+body.game-lock{overflow:hidden;height:100dvh}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.4;
+  background-image:radial-gradient(#8f7bd8 2.2px,transparent 2.6px);
+  background-size:34px 34px;
+}
+#shapes{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.shape{position:absolute;opacity:.75}
+.shape.circle{border-radius:50%}
+.shape.ring{border-radius:50%;background:transparent!important;border:6px solid}
+.shape.square{border-radius:22%}
+.shape.triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.shape.star{clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%)}
+.wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:16px 16px calc(36px + var(--safe-b))}
+body.game-lock .wrap{max-width:760px;height:100%;padding:10px 12px calc(10px + var(--safe-b))}
+h1,h2,h3{font-family:"Bricolage Grotesque","Archivo",sans-serif;line-height:.95;margin:0}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:4px solid var(--purple);outline-offset:2px}
+svg.ic{display:block;overflow:visible}
+.screen{display:none}
+.screen.on{display:block;animation:slidein .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes slidein{0%{opacity:0;transform:translateY(36px) scale(.97)}100%{opacity:1;transform:none}}
+@keyframes fadeup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes tilein{0%{opacity:0;transform:translateY(42px) scale(.88) rotate(-2deg)}60%{opacity:1;transform:translateY(-6px) scale(1.015)}100%{opacity:1;transform:none}}
+@keyframes dance{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg) scale(1.05)}}
+@keyframes badgebob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(5deg) scale(1.05)}}
+@keyframes arrowbob{from{transform:translateX(0)}to{transform:translateX(6px)}}
+@keyframes btnpulse{0%,100%{box-shadow:6px 6px 0 var(--ink)}50%{box-shadow:9px 9px 0 var(--ink)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+@keyframes popbig{0%{transform:scale(.4) rotate(-6deg);opacity:0}55%{transform:scale(1.18) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+@keyframes blinkdot{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ---------- accueil ---------- */
+.hero{text-align:center;padding:8px 4px 2px}
+.badge{
+  width:88px;height:88px;margin:0 auto 6px;background:var(--blue);
+  border:3.5px solid var(--ink);border-radius:50%;box-shadow:5px 5px 0 var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  animation:badgebob 2.2s ease-in-out infinite;
+}
+.badge svg{width:58px;height:58px}
+.hero h1{font-size:clamp(50px,14.5vw,86px);font-weight:800;letter-spacing:-.02em}
+.hero h1 .ltr{display:inline-block;animation:dance 1.8s ease-in-out infinite;animation-delay:calc(var(--i)*.09s)}
+.hero h1 .c0{color:var(--team0)} .hero h1 .c1{color:var(--team1)}
+.hero p{font-size:clamp(16px,4.6vw,20px);font-weight:700;margin:10px auto 2px;max-width:500px;animation:fadeup .6s .2s both}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 2px;animation:fadeup .6s .35s both}
+.chip{background:var(--paper);border:3px solid var(--ink);border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;box-shadow:3px 3px 0 var(--ink);display:inline-flex;align-items:center;gap:7px}
+.chip .dot{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);flex:none}
+
+.card{
+  background:var(--paper);border:3px solid var(--ink);border-radius:24px;
+  box-shadow:6px 6px 0 var(--ink);padding:18px;margin-top:18px;
+  animation:tilein .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d,0s);
+}
+label.lbl{display:block;font-weight:900;font-size:15px;margin-bottom:8px}
+input.txt{
+  width:100%;font:inherit;font-weight:800;font-size:19px;color:var(--ink);
+  background:#fff;border:3px solid var(--ink);border-radius:16px;
+  padding:14px 16px;min-height:60px;outline:none;
+}
+input.txt:focus{border-color:var(--purple);box-shadow:0 0 0 4px var(--violet)}
+input.code-in{text-transform:uppercase;letter-spacing:.35em;text-align:center;font-size:26px;font-family:"Bricolage Grotesque",sans-serif}
+
+.modes{display:grid;gap:15px;margin-top:18px}
+.tile{
+  text-align:left;border:3px solid var(--ink);border-radius:26px;padding:19px;
+  min-height:112px;box-shadow:6px 6px 0 var(--ink);position:relative;overflow:hidden;
+  width:100%;display:flex;align-items:center;gap:15px;
+  animation:tilein .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d,0s);
+  transition:transform .12s,box-shadow .12s;
+}
+.tile:active{transform:translate(4px,4px) scale(.98);box-shadow:2px 2px 0 var(--ink)}
+@media(hover:hover){.tile:hover{transform:translate(-2px,-2px) rotate(-.4deg);box-shadow:8px 8px 0 var(--ink)}}
+.tile .ico{
+  flex:none;width:64px;height:64px;background:var(--paper);border:3px solid var(--ink);
+  border-radius:20px;display:flex;align-items:center;justify-content:center;box-shadow:3px 3px 0 var(--ink);
+}
+.tile .ico svg{width:38px;height:38px}
+.tile h2{font-size:25px;font-weight:800;margin-bottom:4px}
+.tile p{margin:0;font-size:15px;font-weight:600;line-height:1.35}
+.tile .arrow{margin-left:auto;flex:none;animation:arrowbob 1s ease-in-out infinite alternate}
+.tile .arrow svg{width:30px;height:30px}
+
+.toggles{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
+.toggle{
+  font-weight:900;font-size:15px;background:var(--paper);border:3px solid var(--ink);
+  border-radius:999px;padding:10px 18px;min-height:52px;box-shadow:4px 4px 0 var(--ink);
+  display:inline-flex;align-items:center;gap:8px;transition:transform .12s,box-shadow .12s,opacity .2s;
+}
+.toggle svg{width:22px;height:22px}
+.toggle:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.toggle.off{opacity:.45;box-shadow:2px 2px 0 var(--ink)}
+.toggle .state{font-size:12px;background:var(--green);border:2px solid var(--ink);border-radius:999px;padding:1px 8px}
+.toggle.off .state{background:var(--rose)}
+
+/* classement */
+.lb-head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.lb-head .ico{width:50px;height:50px;flex:none;background:var(--yellow);border:3px solid var(--ink);border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:3px 3px 0 var(--ink)}
+.lb-head .ico svg{width:29px;height:29px}
+.lb-head h2{font-size:24px}
+.lb-note{font-size:13.5px;font-weight:600;opacity:.75;margin:2px 0 10px;line-height:1.4}
+.lb-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.lb-row{display:flex;align-items:center;gap:12px;background:#fff;border:2.5px solid var(--ink);border-radius:16px;padding:9px 13px;font-weight:800;animation:fadeup .45s both;animation-delay:calc(var(--i)*.05s)}
+.lb-row:first-child{background:linear-gradient(150deg,#ffe29a,var(--yellow))}
+.lb-rank{flex:none;width:36px;height:36px;border-radius:50%;border:2.5px solid var(--ink);background:var(--paper);display:flex;align-items:center;justify-content:center;font-family:"Bricolage Grotesque",sans-serif;font-size:17px}
+.lb-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-wins{font-family:"Bricolage Grotesque",sans-serif;font-size:19px;background:var(--paper);border:2.5px solid var(--ink);border-radius:999px;padding:2px 12px;box-shadow:2.5px 2.5px 0 var(--ink)}
+.lb-empty{text-align:center;font-weight:700;padding:14px 6px;opacity:.75}
+.lb-refresh{margin-top:12px;background:var(--yellow);border:3px solid var(--ink);border-radius:999px;font-weight:900;min-height:48px;padding:9px 18px;box-shadow:4px 4px 0 var(--ink);display:inline-flex;align-items:center;gap:8px}
+.lb-refresh svg{width:20px;height:20px}
+.lb-refresh:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.how .step{background:var(--paper);border:3px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--ink);padding:14px 10px;text-align:center;font-weight:800;font-size:13.5px;line-height:1.35;animation:tilein .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d,0s)}
+.how .step .n{width:34px;height:34px;margin:0 auto 8px;border-radius:50%;border:2.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:"Bricolage Grotesque",sans-serif;font-size:18px}
+
+/* ---------- écrans secondaires ---------- */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.back-btn{
+  font-weight:900;font-size:16px;min-height:52px;flex:none;
+  background:var(--paper);border:3px solid var(--ink);border-radius:999px;
+  padding:10px 18px;box-shadow:4px 4px 0 var(--ink);
+  display:inline-flex;align-items:center;gap:6px;transition:transform .12s,box-shadow .12s;
+}
+.back-btn svg{width:20px;height:20px}
+.back-btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.topbar h2{font-size:clamp(27px,7.6vw,38px)}
+.big-btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+  font-weight:900;font-size:20px;border:3px solid var(--ink);border-radius:20px;
+  padding:16px 20px;min-height:68px;box-shadow:6px 6px 0 var(--ink);
+  transition:transform .12s,box-shadow .12s;text-align:center;
+}
+.big-btn svg{width:27px;height:27px;flex:none}
+.big-btn:active{transform:translate(4px,4px) scale(.98);box-shadow:2px 2px 0 var(--ink)}
+.big-btn:disabled{opacity:.45;pointer-events:none}
+.big-btn.pulse{animation:btnpulse 1.5s ease-in-out infinite}
+.stack{display:grid;gap:14px;margin-top:16px}
+.or{display:flex;align-items:center;gap:12px;font-weight:900;opacity:.6}
+.or::before,.or::after{content:"";flex:1;height:3px;background:var(--ink);border-radius:2px;opacity:.35}
+.hint{font-weight:700;font-size:15px;text-align:center;margin:10px 4px 0;line-height:1.45}
+.err{display:none;background:var(--rose);border:3px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 var(--ink);padding:14px 16px;font-weight:800;margin-top:16px;text-align:center}
+.err.on{display:block;animation:shake .45s ease-in-out}
+.invite-banner{background:var(--yellow);border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--ink);padding:16px;text-align:center;font-weight:900;font-size:18px;margin-top:16px;animation:tilein .55s cubic-bezier(.2,1.4,.4,1) both}
+
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:10px}
+.seg button{
+  border:3px solid var(--ink);border-radius:18px;background:#fff;min-height:64px;
+  font-weight:900;font-size:18px;box-shadow:4px 4px 0 var(--ink);padding:10px 6px;
+  transition:transform .12s,box-shadow .12s,background .15s;line-height:1.15;
+}
+.seg button small{display:block;font-size:12.5px;font-weight:700;opacity:.75;margin-top:2px}
+.seg button.sel{background:var(--yellow);transform:translate(2px,2px) rotate(-.5deg);box-shadow:2px 2px 0 var(--ink)}
+.seg button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+
+/* ---------- salon / attente ---------- */
+.code-box{background:var(--paper);border:3px solid var(--ink);border-radius:24px;box-shadow:6px 6px 0 var(--ink);padding:18px;margin-top:16px;text-align:center;animation:tilein .55s cubic-bezier(.2,1.4,.4,1) both}
+.code-box .lbl2{font-weight:900;font-size:14px;opacity:.7;letter-spacing:.06em}
+.code-big{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(46px,14vw,68px);letter-spacing:.14em;line-height:1.05}
+.code-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.code-actions button{border:3px solid var(--ink);border-radius:16px;min-height:56px;font-weight:900;font-size:16px;box-shadow:4px 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,box-shadow .12s}
+.code-actions button svg{width:21px;height:21px}
+.code-actions button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.team-col{border:3px solid var(--ink);border-radius:22px;box-shadow:5px 5px 0 var(--ink);padding:14px 12px;animation:tilein .55s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d,0s)}
+.team-col.t0{background:linear-gradient(160deg,#dbeafe,var(--sky))}
+.team-col.t1{background:linear-gradient(160deg,#ffe4e6,var(--rose))}
+.team-col h3{font-size:19px;text-align:center;margin-bottom:10px}
+.slot{display:flex;align-items:center;gap:9px;background:var(--paper);border:2.5px solid var(--ink);border-radius:15px;padding:9px 10px;font-weight:800;margin-top:8px;min-height:54px}
+.slot .av{flex:none;width:36px;height:36px;border-radius:50%;border:2.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:"Bricolage Grotesque",sans-serif;font-size:16px;color:#fff}
+.slot .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.slot .tag{flex:none;font-size:11px;font-weight:900;border:2px solid var(--ink);border-radius:999px;padding:1px 7px;background:var(--yellow)}
+.slot.empty{opacity:.65;border-style:dashed}
+.slot .pulse-dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--green);border:2px solid var(--ink);animation:blinkdot 1.4s ease-in-out infinite}
+.wait-anim{display:flex;justify-content:center;margin:18px 0 2px}
+.wait-anim .ring{width:74px;height:74px;border-radius:50%;border:5px solid var(--ink);border-top-color:var(--purple);animation:spinSlow 1.1s linear infinite;display:flex;align-items:center;justify-content:center;background:var(--paper);box-shadow:4px 4px 0 var(--ink)}
+.wait-anim .ring svg{width:36px;height:36px;animation:spinSlow 1.1s linear infinite reverse}
+.mm-count{font-family:"Bricolage Grotesque",sans-serif;font-size:64px;text-align:center;line-height:1}
+.status-line{font-weight:800;text-align:center;margin-top:12px;font-size:16px;line-height:1.45}
+
+/* ---------- jeu ---------- */
+#scr-game.on{display:flex;flex-direction:column;height:100%}
+.hud{display:flex;flex-direction:column;gap:8px}
+.hud-top{display:flex;align-items:center;gap:8px}
+.hud .back-btn{min-height:48px;padding:8px 14px;font-size:15px}
+.hud .game-status{flex:1;margin:0;justify-content:center}
+.score-pill{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:var(--paper);border:3px solid var(--ink);border-radius:999px;
+  box-shadow:4px 4px 0 var(--ink);padding:5px 16px;min-height:52px;min-width:0;
+}
+.score-pill .tn{font-weight:900;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score-pill .tn.l{text-align:right}.score-pill .tn.r{text-align:left}
+.score-pill .sc{font-family:"Bricolage Grotesque",sans-serif;font-size:30px;line-height:1;min-width:30px;text-align:center}
+.score-pill .sc.pop{animation:popbig .5s cubic-bezier(.2,1.4,.4,1) both}
+.score-pill .sep{font-family:"Bricolage Grotesque",sans-serif;font-size:20px;opacity:.5}
+.score-pill .dotc{flex:none;width:14px;height:14px;border-radius:50%;border:2.5px solid var(--ink)}
+.icon-btn{
+  flex:none;width:48px;height:48px;border-radius:50%;background:var(--paper);
+  border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);
+  display:flex;align-items:center;justify-content:center;transition:transform .12s,box-shadow .12s,opacity .2s;
+}
+.icon-btn svg{width:23px;height:23px}
+.icon-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.icon-btn.off{opacity:.45}
+.game-status{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:13.5px;margin:8px 0 6px;text-align:center}
+.game-status .conn{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);background:var(--green)}
+.game-status .conn.bad{background:var(--red);animation:blinkdot .8s ease-in-out infinite}
+.field-zone{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+.field-frame{position:relative;border:3.5px solid var(--ink);border-radius:26px;box-shadow:7px 7px 0 var(--ink);background:#eaf6ff;overflow:hidden}
+canvas#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:none}
+.ovl{
+  position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:6px;pointer-events:none;text-align:center;padding:16px;z-index:3;
+}
+.ovl.on{display:flex}
+.ovl .big{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(54px,17vw,92px);line-height:.95;color:var(--ink);text-shadow:4px 4px 0 rgba(255,255,255,.85);animation:popbig .5s cubic-bezier(.2,1.4,.4,1) both}
+.ovl .sub{font-weight:900;font-size:clamp(17px,5vw,22px);background:var(--paper);border:3px solid var(--ink);border-radius:999px;padding:7px 18px;box-shadow:4px 4px 0 var(--ink);animation:fadeup .4s .08s both}
+.end-panel{
+  position:absolute;left:12px;right:12px;bottom:12px;z-index:4;
+  background:var(--paper);border:3px solid var(--ink);border-radius:24px;
+  box-shadow:6px 6px 0 var(--ink);padding:18px;text-align:center;
+  display:none;animation:tilein .55s cubic-bezier(.2,1.4,.4,1) both;
+}
+.end-panel.on{display:block}
+.end-panel h2{font-size:clamp(30px,9vw,42px)}
+.end-panel .end-sub{font-weight:800;margin:6px 0 14px;font-size:16px}
+.end-panel .row{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+.end-panel .big-btn{min-height:62px;font-size:18px}
+.rematch-status{font-weight:800;font-size:14px;margin-top:10px;min-height:20px}
+.controls-hint{font-weight:700;font-size:13px;text-align:center;opacity:.75;margin-top:8px}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(22px + var(--safe-b));transform:translate(-50%,90px);
+  background:var(--ink);color:#fff;font-weight:800;font-size:15px;
+  border:3px solid var(--ink);border-radius:999px;padding:12px 22px;z-index:50;
+  box-shadow:4px 4px 0 rgba(36,29,58,.35);transition:transform .35s cubic-bezier(.2,1.4,.4,1);
+  max-width:92vw;text-align:center;pointer-events:none;
+}
+.toast.on{transform:translate(-50%,0)}
+
+@media(min-width:760px){
+  .wrap{max-width:680px}
+  .modes{grid-template-columns:1fr 1fr}
+  .tile{min-height:150px;flex-direction:column;align-items:flex-start}
+  .tile .arrow{margin-left:0}
+  .lb-list{grid-template-columns:1fr 1fr}
+  .score-pill .tn{max-width:180px}
+}
+@media(max-height:560px) and (orientation:landscape){
+  .hero h1{font-size:44px}.badge{width:60px;height:60px}
+}
+/* mode léger par défaut : animations douces, aucun effet coûteux */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-users" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c.6-3.4 3-5 6-5s5.4 1.6 6 5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16.5 15.2c2.4.2 4 1.7 4.5 4.3"/></g></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16 7l3 3M13.5 9.5l2.5 2.5"/></g></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3.5"/><path d="M12 8V4M12 4h.01"/><circle cx="9" cy="13" r=".6" fill="currentColor"/><circle cx="15" cy="13" r=".6" fill="currentColor"/><path d="M9.5 16.5h5M2.5 13v3M21.5 13v3"/></g></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M12 4v13M8 21h8"/><circle cx="7.5" cy="10.5" r="1.6"/><circle cx="16.5" cy="10.5" r="1.6"/></g></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9Z"/></g></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4Z"/><path d="M16 9.5a4 4 0 0 1 0 5M18.5 7a7.5 7.5 0 0 1 0 10"/></g></symbol>
+    <symbol id="i-vibe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="18" rx="2.5"/><path d="M4 8v8M20 8v8M1.8 10v4M22.2 10v4"/></g></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4a3 3 0 0 0 3.2 4.5M17 5h3a3 3 0 0 1-3.2 4.5M12 14v3M8.5 20.5h7M10 17h4l.7 3.5H9.3L10 17Z"/></g></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A2.5 2.5 0 0 1 2 12.5v-8A2.5 2.5 0 0 1 4.5 2h8A2.5 2.5 0 0 1 15 4.5V5"/></g></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5a4.2 4.2 0 0 0 6 0l3-3a4.24 4.24 0 1 0-6-6l-1.6 1.6"/><path d="M13.5 10.5a4.2 4.2 0 0 0-6 0l-3 3a4.24 4.24 0 1 0 6 6l1.6-1.6"/></g></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8v14.4c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.8C8 3.3 7 3.9 7 4.8Z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4.5 7.5 12 15 19.5"/></g></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13.5 5.5 20 12l-6.5 6.5"/></g></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 3.5 20 11M6 9.5V20h12V9.5M10 20v-5.5h4V20"/></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3.5V8h-4.5"/></g></symbol>
+    <symbol id="i-puck" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/></g></symbol>
+  </defs>
+</svg>
+<div id="shapes" aria-hidden="true"></div>
+
+<main class="wrap">
+
+  <!-- ================= ACCUEIL ================= -->
+  <section class="screen on" id="scr-home">
+    <div class="hero">
+      <div class="badge" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><circle cx="24" cy="40" r="15" fill="#ff4d6d" stroke="#241d3a" stroke-width="3.5"/><circle cx="24" cy="40" r="6.5" fill="#fffdf7" stroke="#241d3a" stroke-width="3"/><circle cx="45" cy="20" r="8" fill="#241d3a"/><circle cx="45" cy="20" r="3.4" fill="#fffdf7"/></svg>
+      </div>
+      <h1 id="heroTitle" aria-label="Air Hockey">Air Hockey</h1>
+      <p>Glisse ta raquette, envoie le palet dans le but adverse. Premier à 7&nbsp;!</p>
+      <div class="chips">
+        <span class="chip"><span class="dot" style="background:var(--team0)"></span>1 contre 1</span>
+        <span class="chip"><span class="dot" style="background:var(--team1)"></span>2 contre 2</span>
+        <span class="chip"><span class="dot" style="background:var(--yellow)"></span>Téléphone contre PC</span>
+      </div>
+    </div>
+
+    <div class="card" style="--d:.1s">
+      <label class="lbl" for="myName">Ton prénom</label>
+      <input class="txt" id="myName" type="text" maxlength="14" autocomplete="off" placeholder="Ex : Hugo">
+    </div>
+
+    <nav class="modes" aria-label="Modes de jeu">
+      <button class="tile" id="btnMM" style="background:var(--pink);--d:.15s">
+        <span class="ico"><svg class="ic"><use href="#i-globe"/></svg></span>
+        <span><h2>Matchmaking 1v1</h2><p>Un vrai joueur en ligne, sinon le Bot prend le relais.</p></span>
+        <span class="arrow"><svg class="ic"><use href="#i-arrow"/></svg></span>
+      </button>
+      <button class="tile" id="btnSalon" style="background:var(--blue);--d:.22s">
+        <span class="ico"><svg class="ic"><use href="#i-key"/></svg></span>
+        <span><h2>Salon avec code</h2><p>1v1 ou 2v2 entre potes, avec un code ou un lien à envoyer.</p></span>
+        <span class="arrow"><svg class="ic"><use href="#i-arrow"/></svg></span>
+      </button>
+      <button class="tile" id="btnBot" style="background:var(--green);--d:.29s">
+        <span class="ico"><svg class="ic"><use href="#i-bot"/></svg></span>
+        <span><h2>Contre le Bot</h2><p>1v1 ou 2v2, trois niveaux. Parfait pour s'entraîner.</p></span>
+        <span class="arrow"><svg class="ic"><use href="#i-arrow"/></svg></span>
+      </button>
+      <button class="tile" id="btnLocal" style="background:var(--yellow);--d:.36s">
+        <span class="ico"><svg class="ic"><use href="#i-screen"/></svg></span>
+        <span><h2>Même écran</h2><p>2 joueurs sur le même téléphone ou le même PC.</p></span>
+        <span class="arrow"><svg class="ic"><use href="#i-arrow"/></svg></span>
+      </button>
+    </nav>
+
+    <div class="toggles">
+      <button class="toggle" id="togSound" aria-pressed="true"><svg class="ic"><use href="#i-sound"/></svg>Son<span class="state">Oui</span></button>
+      <button class="toggle" id="togVibe" aria-pressed="true"><svg class="ic"><use href="#i-vibe"/></svg>Vibrations<span class="state">Oui</span></button>
+    </div>
+
+    <div class="card" style="--d:.42s">
+      <div class="lb-head">
+        <span class="ico"><svg class="ic"><use href="#i-trophy"/></svg></span>
+        <h2>Classement des victoires</h2>
+      </div>
+      <p class="lb-note">Le classement commun de tous les joueurs, tous modes confondus. Quand tu gagnes une partie avec ton prénom, ta victoire y est ajoutée et visible par tous.</p>
+      <ul class="lb-list" id="lbList"></ul>
+      <p class="lb-note" id="lbStatus" role="status">Chargement du classement…</p>
+      <button class="lb-refresh" id="btnLbRefresh"><svg class="ic"><use href="#i-refresh"/></svg>Actualiser</button>
+    </div>
+
+    <div class="how">
+      <div class="step" style="--d:.48s"><div class="n" style="background:var(--pink)">1</div>Choisis ton mode : en ligne, Bot ou même écran</div>
+      <div class="step" style="--d:.55s"><div class="n" style="background:var(--blue)">2</div>Glisse ta raquette au doigt ou à la souris</div>
+      <div class="step" style="--d:.62s"><div class="n" style="background:var(--green)">3</div>Marque 7 buts avant l'autre équipe</div>
+    </div>
+  </section>
+
+  <!-- ================= SALON : CRÉER / REJOINDRE ================= -->
+  <section class="screen" id="scr-salon">
+    <div class="topbar">
+      <button class="back-btn" data-back><svg class="ic"><use href="#i-back"/></svg>Retour</button>
+      <h2>Salon avec code</h2>
+    </div>
+    <div class="invite-banner" id="inviteBanner" hidden>Un pote t'invite dans son salon&nbsp;! Mets ton prénom sur l'accueil si ce n'est pas fait, puis rejoins la partie.</div>
+
+    <div class="card" style="--d:.05s">
+      <label class="lbl">Créer un salon</label>
+      <div class="seg" id="salonModeSeg" role="group" aria-label="Format du salon">
+        <button data-mode="1v1" class="sel">1 contre 1<small>2 joueurs</small></button>
+        <button data-mode="2v2">2 contre 2<small>4 joueurs, Bots si places libres</small></button>
+      </div>
+      <div class="stack">
+        <button class="big-btn pulse" id="btnCreate" style="background:var(--green)"><svg class="ic"><use href="#i-play"/></svg>Créer le salon</button>
+      </div>
+      <p class="hint">Tu obtiendras un code et un lien à envoyer à tes potes. Téléphones et PC mélangés, ça marche.</p>
+    </div>
+
+    <div class="stack"><div class="or">OU</div></div>
+
+    <div class="card" style="--d:.12s">
+      <label class="lbl" for="joinCode">Rejoindre avec un code</label>
+      <input class="txt code-in" id="joinCode" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC12">
+      <div class="stack">
+        <button class="big-btn" id="btnJoin" style="background:var(--blue)"><svg class="ic"><use href="#i-users"/></svg>Rejoindre le salon</button>
+      </div>
+    </div>
+    <div class="err" id="salonErr" role="alert"></div>
+  </section>
+
+  <!-- ================= BOT ================= -->
+  <section class="screen" id="scr-bot">
+    <div class="topbar">
+      <button class="back-btn" data-back><svg class="ic"><use href="#i-back"/></svg>Retour</button>
+      <h2>Contre le Bot</h2>
+    </div>
+    <div class="card" style="--d:.05s">
+      <label class="lbl">Format</label>
+      <div class="seg" id="botModeSeg" role="group" aria-label="Format contre le Bot">
+        <button data-mode="1v1" class="sel">1 contre 1<small>Toi contre le Bot</small></button>
+        <button data-mode="2v2">2 contre 2<small>Un Bot avec toi, deux en face</small></button>
+      </div>
+      <label class="lbl" style="margin-top:18px">Niveau du Bot</label>
+      <div class="seg" id="diffSeg" role="group" aria-label="Niveau du Bot">
+        <button data-diff="facile">Facile<small>Il débute</small></button>
+        <button data-diff="normal" class="sel">Normal<small>Bon match</small></button>
+        <button data-diff="fort">Fort<small>Très rapide</small></button>
+      </div>
+      <div class="stack">
+        <button class="big-btn pulse" id="btnStartBot" style="background:var(--green)"><svg class="ic"><use href="#i-play"/></svg>Lancer la partie</button>
+      </div>
+      <p class="hint">Premier à 7 buts. Ta raquette est en bas, en bleu.</p>
+    </div>
+  </section>
+
+  <!-- ================= MATCHMAKING ================= -->
+  <section class="screen" id="scr-mm">
+    <div class="topbar">
+      <button class="back-btn" id="btnCancelMM"><svg class="ic"><use href="#i-back"/></svg>Annuler</button>
+      <h2>Matchmaking 1v1</h2>
+    </div>
+    <div class="card" style="--d:.05s;text-align:center">
+      <div class="wait-anim"><div class="ring"><svg class="ic"><use href="#i-globe"/></svg></div></div>
+      <p class="status-line" id="mmStatus">Recherche d'un vrai joueur…</p>
+      <div class="mm-count" id="mmCount">20</div>
+      <p class="hint">Si personne ne vient, le Bot prendra le relais tout seul.</p>
+      <div class="stack">
+        <button class="big-btn" id="btnMMBot" style="background:var(--green)"><svg class="ic"><use href="#i-bot"/></svg>Jouer contre le Bot maintenant</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SALON EN ATTENTE ================= -->
+  <section class="screen" id="scr-lobby">
+    <div class="topbar">
+      <button class="back-btn" id="btnLeaveLobby"><svg class="ic"><use href="#i-back"/></svg>Quitter</button>
+      <h2 id="lobbyTitle">Salon 1v1</h2>
+    </div>
+    <div class="code-box">
+      <div class="lbl2">CODE DU SALON</div>
+      <div class="code-big" id="lobbyCode">-----</div>
+      <div class="code-actions">
+        <button id="btnCopyCode" style="background:var(--yellow)"><svg class="ic"><use href="#i-copy"/></svg>Copier le code</button>
+        <button id="btnCopyLink" style="background:var(--blue)"><svg class="ic"><use href="#i-link"/></svg>Copier le lien</button>
+      </div>
+      <p class="hint">Envoie le code ou le lien à tes potes, sur téléphone ou PC.</p>
+    </div>
+
+    <div class="teams">
+      <div class="team-col t0" style="--d:.08s"><h3>Équipe bleue</h3><div id="team0Slots"></div></div>
+      <div class="team-col t1" style="--d:.15s"><h3>Équipe rose</h3><div id="team1Slots"></div></div>
+    </div>
+
+    <p class="status-line" id="lobbyStatus" role="status">En attente des joueurs…</p>
+    <div class="stack">
+      <button class="big-btn pulse" id="btnStartGame" style="background:var(--green)" hidden><svg class="ic"><use href="#i-play"/></svg><span id="btnStartLabel">Lancer la partie</span></button>
+    </div>
+    <p class="hint" id="lobbyHint"></p>
+    <div class="err" id="lobbyErr" role="alert"></div>
+  </section>
+
+  <!-- ================= JEU ================= -->
+  <section class="screen" id="scr-game">
+    <div class="hud">
+      <div class="hud-top">
+        <button class="back-btn" id="btnLeaveGame"><svg class="ic"><use href="#i-back"/></svg><span>Quitter</span></button>
+        <div class="game-status"><span class="conn" id="connDot"></span><span id="gameStatus">Premier à 7</span></div>
+        <button class="icon-btn" id="gSound" aria-label="Son oui ou non"><svg class="ic"><use href="#i-sound"/></svg></button>
+        <button class="icon-btn" id="gVibe" aria-label="Vibrations oui ou non"><svg class="ic"><use href="#i-vibe"/></svg></button>
+      </div>
+      <div class="score-pill" aria-live="polite">
+        <span class="dotc" id="hudDotL" style="background:var(--team0)"></span>
+        <span class="tn l" id="hudNameL">Bleus</span>
+        <span class="sc" id="hudScoreL">0</span>
+        <span class="sep">:</span>
+        <span class="sc" id="hudScoreR">0</span>
+        <span class="tn r" id="hudNameR">Roses</span>
+        <span class="dotc" id="hudDotR" style="background:var(--team1)"></span>
+      </div>
+    </div>
+    <div class="field-zone" id="fieldZone">
+      <div class="field-frame" id="fieldFrame">
+        <canvas id="cv"></canvas>
+        <div class="ovl" id="ovl"><div class="big" id="ovlBig"></div><div class="sub" id="ovlSub" hidden></div></div>
+        <div class="end-panel" id="endPanel">
+          <h2 id="endTitle">Victoire !</h2>
+          <p class="end-sub" id="endSub"></p>
+          <div class="row">
+            <button class="big-btn" id="btnRematch" style="background:var(--green)"><svg class="ic"><use href="#i-refresh"/></svg>Revanche</button>
+            <button class="big-btn" id="btnHome2" style="background:var(--yellow)"><svg class="ic"><use href="#i-home"/></svg>Accueil</button>
+          </div>
+          <p class="rematch-status" id="rematchStatus"></p>
+        </div>
+      </div>
+    </div>
+    <p class="controls-hint" id="controlsHint">Glisse ton doigt ou ta souris pour bouger ta raquette.</p>
+  </section>
+
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+/* ================================================================
+   AIR HOCKEY EN LIGNE — 1v1, 2v2, Bot, même écran.
+   En ligne : relais MQTT sur WebSocket sécurisé (multi-relais),
+   l'hôte simule la physique et envoie l'état ~30 fois/s,
+   les autres envoient leur raquette et interpolent l'affichage.
+   ================================================================ */
+function $(id){return document.getElementById(id)}
+function clamp(v,a,b){return v<a?a:(v>b?b:v)}
+function lerp(a,b,t){return a+(b-a)*t}
+function nowMs(){return (window.performance&&performance.now)?performance.now():Date.now()}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function randomId(n){var c="abcdefghijklmnopqrstuvwxyz0123456789",s="";for(var i=0;i<n;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+function randomCode(){var c="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<5;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+function isOffline(){return navigator.onLine===false}
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("on");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("on")},2600);
+}
+
+/* ---------- fond pastel : formes douces (léger) ---------- */
+(function shapes(){
+  var box=$("shapes"),cols=["#ffd166","#ff8fab","#7bdff2","#95e6a3","#cdb4ff","#ffb26b"];
+  var kinds=["circle","ring","square","triangle","star"];
+  for(var i=0;i<12;i++){
+    var s=document.createElement("div");
+    var kind=kinds[i%kinds.length];
+    s.className="shape "+kind;
+    var size=22+((i*37)%54);
+    s.style.width=size+"px";s.style.height=size+"px";
+    s.style.left=((i*83)%96)+"%";s.style.top=((i*61)%94)+"%";
+    if(kind==="ring")s.style.borderColor=cols[i%cols.length];
+    else s.style.background=cols[i%cols.length];
+    s.style.transform="rotate("+((i*47)%70-35)+"deg)";
+    box.appendChild(s);
+  }
+})();
+/* titre lettre par lettre */
+(function heroLetters(){
+  var h=$("heroTitle"),txt="Air Hockey",html="";
+  for(var i=0;i<txt.length;i++){
+    var ch=txt[i];
+    if(ch===" "){html+='<span class="ltr" style="--i:'+i+'">&nbsp;</span>';continue}
+    var cls=i<3?"c0":(i>3?"c1":"");
+    html+='<span class="ltr '+cls+'" style="--i:'+i+'">'+esc(ch)+'</span>';
+  }
+  h.innerHTML=html;
+})();
+
+/* ---------- réglages Son / Vibrations (session) ---------- */
+var settings={sound:true,vibe:true};
+function syncToggles(){
+  [["togSound",settings.sound],["togVibe",settings.vibe]].forEach(function(p){
+    var b=$(p[0]);b.classList.toggle("off",!p[1]);b.setAttribute("aria-pressed",p[1]?"true":"false");
+    var st=b.querySelector(".state");if(st)st.textContent=p[1]?"Oui":"Non";
+  });
+  $("gSound").classList.toggle("off",!settings.sound);
+  $("gVibe").classList.toggle("off",!settings.vibe);
+}
+function toggleSound(){settings.sound=!settings.sound;syncToggles();if(settings.sound)SFX.click();vibe(15)}
+function toggleVibe(){settings.vibe=!settings.vibe;syncToggles();SFX.click();if(settings.vibe)vibe(30)}
+$("togSound").addEventListener("click",toggleSound);
+$("togVibe").addEventListener("click",toggleVibe);
+$("gSound").addEventListener("click",toggleSound);
+$("gVibe").addEventListener("click",toggleVibe);
+function vibe(pat){
+  if(!settings.vibe)return;
+  try{if(navigator.vibrate)navigator.vibrate(pat)}catch(e){}
+}
+
+/* ---------- sons synthétisés ---------- */
+var SFX=(function(){
+  var ctx=null,master=null,lastHit=0;
+  function ensure(){
+    if(ctx){if(ctx.state==="suspended")ctx.resume();return true}
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return false;
+    try{
+      ctx=new AC();
+      var comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-14;comp.ratio.value=6;
+      master=ctx.createGain();master.gain.value=0.9;
+      master.connect(comp);comp.connect(ctx.destination);
+    }catch(e){return false}
+    return true;
+  }
+  function tone(freq,dur,type,vol,slideTo,delay){
+    if(!settings.sound||!ensure())return;
+    var t=ctx.currentTime+(delay||0);
+    var o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type||"sine";o.frequency.setValueAtTime(freq,t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||0.3,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.05);
+  }
+  function noise(dur,vol,freq,delay){
+    if(!settings.sound||!ensure())return;
+    var t=ctx.currentTime+(delay||0);
+    var len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+    var buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+    for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    var src=ctx.createBufferSource();src.buffer=buf;
+    var f=ctx.createBiquadFilter();f.type="bandpass";f.frequency.value=freq||1800;f.Q.value=0.9;
+    var g=ctx.createGain();g.gain.setValueAtTime(vol||0.25,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(f);f.connect(g);g.connect(master);src.start(t);
+  }
+  return{
+    unlock:function(){ensure()},
+    click:function(){tone(660,0.09,"triangle",0.28,880);noise(0.04,0.1,2600)},
+    select:function(){tone(520,0.1,"triangle",0.3,780);tone(780,0.12,"triangle",0.24,1040,0.06)},
+    hit:function(power){
+      var t=nowMs();if(t-lastHit<45)return;lastHit=t;
+      var p=clamp(power||0.4,0,1);
+      tone(180+p*260,0.09,"sine",0.25+p*0.45,90);
+      noise(0.05,0.12+p*0.3,1500+p*1600);
+    },
+    wall:function(power){
+      var t=nowMs();if(t-lastHit<45)return;lastHit=t;
+      var p=clamp(power||0.3,0,1);
+      tone(140+p*120,0.08,"triangle",0.16+p*0.3,80);
+      noise(0.04,0.08+p*0.18,900);
+    },
+    goal:function(mine){
+      if(mine){
+        [523,659,784,1046].forEach(function(f,i){tone(f,0.24,"triangle",0.4,null,i*0.09)});
+        tone(262,0.5,"sawtooth",0.14,392,0.02);noise(0.35,0.16,2400,0.05);
+      }else{
+        [392,330,262].forEach(function(f,i){tone(f,0.26,"triangle",0.36,null,i*0.12)});
+        tone(196,0.5,"sawtooth",0.12,147,0.02);
+      }
+    },
+    count:function(final){tone(final?880:520,final?0.32:0.16,"square",0.22,final?1320:null)},
+    win:function(){[523,659,784,1046,784,1046,1318].forEach(function(f,i){tone(f,0.3,"triangle",0.42,null,i*0.13)});noise(0.6,0.14,3000,0.2)},
+    lose:function(){[440,392,330,262].forEach(function(f,i){tone(f,0.32,"triangle",0.34,null,i*0.16)})},
+    join:function(){tone(587,0.14,"triangle",0.32);tone(880,0.18,"triangle",0.32,null,0.1)},
+    error:function(){tone(220,0.2,"square",0.2,160);tone(185,0.24,"square",0.2,130,0.12)}
+  };
+})();
+document.addEventListener("pointerdown",function(){SFX.unlock()},{passive:true});
+
+/* ---------- écrans ---------- */
+var currentScreen="scr-home";
+function show(id){
+  document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("on",s.id===id)});
+  currentScreen=id;
+  document.body.classList.toggle("game-lock",id==="scr-game");
+  if(id!=="scr-game")window.scrollTo(0,0);
+  if(id==="scr-game")requestAnimationFrame(fitCanvas);
+}
+document.querySelectorAll("[data-back]").forEach(function(b){
+  b.addEventListener("click",function(){SFX.click();vibe(15);show("scr-home")});
+});
+function myName(){
+  var n=($("myName").value||"").trim().replace(/\s+/g," ").slice(0,14);
+  return n||"Joueur";
+}
+
+/* ================================================================
+   CLASSEMENT COMMUN (victoires, tous modes) — MantleDB, comme
+   Duel Réflexes. Une entrée par victoire, regroupées par prénom.
+   ================================================================ */
+var LB_NS="air-hockey-c5a4af798b0ab5de";
+var LB_BASE="https://mantledb.sh/v2/"+LB_NS;
+var LB_LIST="https://mantledb.sh/v2/list/"+LB_NS;
+var board=[]; /* {name,wins,modes} trié */
+var boardLoaded=false,boardLoading=false,boardState="loading";
+var GENERIC_NAMES={"joueur":1,"joueur 1":1,"joueur 2":1,"player":1,"test":1,"admin":1,"anonyme":1,"bot":1};
+function validBoardName(name){
+  var n=String(name||"").trim().replace(/\s+/g," ").slice(0,14);
+  if(!n||GENERIC_NAMES[n.toLowerCase()])return null;
+  if(!/^[A-Za-zÀ-ÖØ-öø-ÿ'’ -]+$/.test(n))return null;
+  if(!/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(n))return null;
+  return n;
+}
+function validWinEntry(e){
+  if(!e||typeof e!=="object")return null;
+  var name=validBoardName(e.name);if(!name)return null;
+  var at=Number(e.at);
+  if(!isFinite(at)||at<1735689600000||at>Date.now()+86400000)return null;
+  var mode=["1v1 en ligne","2v2 en ligne","Bot","Même écran"].indexOf(e.mode)>=0?e.mode:"Bot";
+  return{name:name,mode:mode,at:at};
+}
+function lbFetch(url,opts){
+  opts=opts||{};
+  var ctrl=null,timer=null;
+  if(window.AbortController){ctrl=new AbortController();opts.signal=ctrl.signal;timer=setTimeout(function(){ctrl.abort()},7000)}
+  return fetch(url,opts).then(function(r){
+    clearTimeout(timer);
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.json();
+  }).catch(function(err){clearTimeout(timer);throw err});
+}
+function setLbStatus(t){$("lbStatus").textContent=t}
+function loadBoard(){
+  if(boardLoading)return;
+  if(isOffline()){
+    boardState=boardLoaded?"ok":"error";
+    renderBoard();
+    setLbStatus(board.length?"Sans connexion : classement peut-être pas à jour.":"Sans connexion : classement indisponible. Le Bot et le même écran marchent hors ligne.");
+    return;
+  }
+  boardLoading=true;
+  if(!boardLoaded)setLbStatus("Chargement du classement…");
+  lbFetch(LB_LIST).then(function(data){
+    var paths=((data&&data.entries)||[]).filter(function(e){
+      return e&&typeof e.path==="string"&&e.path.indexOf("wins/")===0;
+    }).slice(0,90);
+    return Promise.all(paths.map(function(p){
+      return lbFetch(LB_BASE+"/"+p.path).then(function(e){
+        var v=validWinEntry(e);if(v)v.path=p.path;return v;
+      }).catch(function(){return null});
+    }));
+  }).then(function(entries){
+    entries=entries.filter(Boolean);
+    var byName={};
+    entries.forEach(function(e){
+      var k=e.name.toLowerCase();
+      if(!byName[k])byName[k]={name:e.name,wins:0,last:0};
+      byName[k].wins++;if(e.at>byName[k].last){byName[k].last=e.at;byName[k].name=e.name}
+    });
+    board=Object.keys(byName).map(function(k){return byName[k]})
+      .sort(function(a,b){return b.wins-a.wins||b.last-a.last}).slice(0,10);
+    boardLoaded=true;boardState="ok";
+    renderBoard();
+    setLbStatus(board.length?"Classement à jour. Gagne une partie pour y monter !":"Personne au classement pour le moment. À toi la première victoire !");
+    pruneBoard(entries);
+  }).catch(function(){
+    if(!boardLoaded)boardState="error";
+    renderBoard();
+    setLbStatus(isOffline()?"Sans connexion : classement indisponible pour le moment.":"Classement injoignable pour le moment. Appuie sur Actualiser.");
+  }).then(function(){boardLoading=false},function(){boardLoading=false});
+}
+function pruneBoard(entries){
+  if(entries.length<=85)return;
+  entries.slice().sort(function(a,b){return a.at-b.at}).slice(0,10).forEach(function(e){
+    if(e.path)lbFetch(LB_BASE+"/"+e.path,{method:"DELETE"}).catch(function(){});
+  });
+}
+function recordWin(mode){
+  var name=validBoardName(myName());
+  if(!name||isOffline())return;
+  var id=Date.now().toString(36)+randomId(8);
+  lbFetch(LB_BASE+"/wins/"+id,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({name:name,mode:mode,at:Date.now()})
+  }).then(function(){setTimeout(loadBoard,600)}).catch(function(){});
+}
+function renderBoard(){
+  var ul=$("lbList");ul.innerHTML="";
+  if(!board.length){
+    var li=document.createElement("li");li.className="lb-empty";
+    li.textContent=boardState==="ok"?"Aucune victoire pour le moment.":(boardState==="loading"?"Chargement du classement…":"Classement indisponible pour le moment.");
+    ul.appendChild(li);return;
+  }
+  var medalCols=["#ffd166","#e5e7eb","#ffb26b"];
+  board.forEach(function(e,i){
+    var li=document.createElement("li");li.className="lb-row";li.style.setProperty("--i",i);
+    var rank=document.createElement("span");rank.className="lb-rank";rank.textContent=String(i+1);
+    if(medalCols[i])rank.style.background=medalCols[i];
+    var nm=document.createElement("span");nm.className="lb-name";nm.textContent=e.name;
+    var w=document.createElement("span");w.className="lb-wins";
+    w.textContent=e.wins+(e.wins>1?" victoires":" victoire");
+    li.appendChild(rank);li.appendChild(nm);li.appendChild(w);
+    ul.appendChild(li);
+  });
+}
+$("btnLbRefresh").addEventListener("click",function(){SFX.click();vibe(15);boardLoaded=false;loadBoard()});
+
+/* ================================================================
+   RELAIS MQTT sur WebSocket sécurisé (multi-relais, comme
+   Duel Réflexes). Chaque message part sur plusieurs relais,
+   le receveur déduplique. Les messages importants sont renvoyés
+   jusqu'à accusé de réception. L'état de jeu rapide part sur
+   2 relais maximum pour rester léger.
+   ================================================================ */
+var RELAY_BROKERS=[
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt",
+  "wss://test.mosquitto.org:8081/mqtt",
+  "wss://mqtt.eclipseprojects.io:443/mqtt"
+];
+var RELAY_BASE="airhockey1/";
+var myId=randomId(14);
+var relayBrokers=[],relayChannels={},relaySeen={},relaySeenCount=0,relaySeenCleanAt=0,relayPending={},relayMsgSeq=0;
+var relayEncoder=(typeof TextEncoder!=="undefined")?new TextEncoder():null;
+var relayDecoder=(typeof TextDecoder!=="undefined")?new TextDecoder():null;
+function relayEncodeText(s){
+  if(relayEncoder)return relayEncoder.encode(s);
+  var esc=unescape(encodeURIComponent(s)),out=new Uint8Array(esc.length);
+  for(var i=0;i<esc.length;i++)out[i]=esc.charCodeAt(i);
+  return out;
+}
+function relayDecodeText(bytes){
+  if(relayDecoder)return relayDecoder.decode(bytes);
+  var s="";for(var i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);
+  return decodeURIComponent(escape(s));
+}
+function mqttBytes(parts){
+  var len=0,i;for(i=0;i<parts.length;i++)len+=parts[i].length;
+  var out=new Uint8Array(len),off=0;
+  for(i=0;i<parts.length;i++){out.set(parts[i],off);off+=parts[i].length}
+  return out;
+}
+function mqttStr(s){
+  var b=relayEncodeText(s),out=new Uint8Array(2+b.length);
+  out[0]=(b.length>>8)&255;out[1]=b.length&255;out.set(b,2);
+  return out;
+}
+function mqttPacket(type,body){
+  var rl=[],n=body.length;
+  do{var d=n%128;n=Math.floor(n/128);if(n>0)d|=128;rl.push(d)}while(n>0);
+  var out=new Uint8Array(1+rl.length+body.length);
+  out[0]=type;out.set(rl,1);out.set(body,1+rl.length);
+  return out;
+}
+function relayAnyOpen(){
+  for(var i=0;i<relayBrokers.length;i++)if(relayBrokers[i].open)return true;
+  return false;
+}
+function relayEnsure(){
+  if(!relayBrokers.length){
+    RELAY_BROKERS.forEach(function(url){
+      relayBrokers.push({url:url,ws:null,open:false,buf:new Uint8Array(0),pid:1,backoff:1000,pingTimer:null,reconnectTimer:null});
+    });
+  }
+  relayBrokers.forEach(function(b){if(!b.ws&&!b.reconnectTimer)relayConnect(b)});
+}
+function relayScheduleReconnect(b){
+  if(b.reconnectTimer)return;
+  var delay=b.backoff;
+  b.backoff=Math.min(b.backoff*2,12000);
+  b.reconnectTimer=setTimeout(function(){
+    b.reconnectTimer=null;
+    if(Object.keys(relayChannels).length)relayConnect(b);
+  },delay);
+}
+function relayConnect(b){
+  if(isOffline()){relayScheduleReconnect(b);return}
+  var ws;
+  try{ws=new WebSocket(b.url,"mqtt")}catch(e){relayScheduleReconnect(b);return}
+  b.ws=ws;b.open=false;b.buf=new Uint8Array(0);
+  ws.binaryType="arraybuffer";
+  var connectTimer=setTimeout(function(){
+    if(b.ws===ws&&!b.open){try{ws.close()}catch(e){}}
+  },9000);
+  ws.onopen=function(){
+    if(b.ws!==ws)return;
+    var vh=mqttBytes([mqttStr("MQTT"),new Uint8Array([4,2,0,30])]);
+    var payload=mqttStr("ah-"+myId+"-"+randomId(2));
+    try{ws.send(mqttPacket(0x10,mqttBytes([vh,payload])))}catch(e){}
+  };
+  ws.onmessage=function(ev){
+    if(b.ws!==ws)return;
+    var data=(ev.data instanceof ArrayBuffer)?new Uint8Array(ev.data):null;
+    if(data)relayOnData(b,data);
+  };
+  ws.onclose=function(){
+    clearTimeout(connectTimer);
+    if(b.pingTimer){clearInterval(b.pingTimer);b.pingTimer=null}
+    if(b.ws===ws){b.ws=null;b.open=false}
+    relayScheduleReconnect(b);
+  };
+  ws.onerror=function(){try{ws.close()}catch(e){}};
+}
+function relayBrokerSend(b,bytes){
+  if(!b.open||!b.ws)return false;
+  try{b.ws.send(bytes);return true}catch(e){return false}
+}
+function relaySubscribeOnBroker(b,topic){
+  var pid=b.pid;b.pid=(b.pid%65535)+1;
+  var body=mqttBytes([new Uint8Array([pid>>8,pid&255]),mqttStr(topic),new Uint8Array([1])]);
+  relayBrokerSend(b,mqttPacket(0x82,body));
+}
+function relayOnData(b,data){
+  var buf=new Uint8Array(b.buf.length+data.length);
+  buf.set(b.buf,0);buf.set(data,b.buf.length);
+  b.buf=buf;
+  while(b.buf.length>=2){
+    var mult=1,rl=0,i=1,complete=false;
+    while(i<b.buf.length&&i<=4){
+      var d=b.buf[i];rl+=(d&127)*mult;mult*=128;i++;
+      if(!(d&128)){complete=true;break}
+    }
+    if(!complete||b.buf.length<i+rl)break;
+    var type=b.buf[0],body=b.buf.slice(i,i+rl);
+    b.buf=b.buf.slice(i+rl);
+    relayOnPacket(b,type,body);
+  }
+}
+function relayOnPacket(b,type,body){
+  var kind=type>>4;
+  if(kind===2){
+    if(body.length>=2&&body[1]===0){
+      b.open=true;b.backoff=1000;
+      Object.keys(relayChannels).forEach(function(topic){relaySubscribeOnBroker(b,topic)});
+      if(b.pingTimer)clearInterval(b.pingTimer);
+      b.pingTimer=setInterval(function(){
+        if(b.open&&b.ws){try{b.ws.send(new Uint8Array([0xC0,0]))}catch(e){}}
+      },20000);
+    }else{
+      try{if(b.ws)b.ws.close()}catch(e){}
+    }
+    return;
+  }
+  if(kind===3){
+    if(body.length<2)return;
+    var tl=(body[0]<<8)|body[1];
+    if(body.length<2+tl)return;
+    var topic=relayDecodeText(body.slice(2,2+tl));
+    var rest=body.slice(2+tl);
+    var qos=(type>>1)&3;
+    if(qos>0){
+      if(rest.length<2)return;
+      var pid=(rest[0]<<8)|rest[1];
+      relayBrokerSend(b,new Uint8Array([0x40,2,pid>>8,pid&255]));
+      rest=rest.slice(2);
+    }
+    relayReceive(topic,relayDecodeText(rest));
+    return;
+  }
+}
+function relayPublishRaw(topic,text,reliable,fast){
+  var qos=reliable?1:0,sent=0;
+  for(var i=0;i<relayBrokers.length;i++){
+    var b=relayBrokers[i];
+    if(!b.open)continue;
+    if(fast&&sent>=2)break; /* état rapide : 2 relais suffisent */
+    var parts=[mqttStr(topic)];
+    if(qos){
+      var pid=b.pid;b.pid=(b.pid%65535)+1;
+      parts.push(new Uint8Array([pid>>8,pid&255]));
+    }
+    parts.push(relayEncodeText(text));
+    if(relayBrokerSend(b,mqttPacket(0x30|(qos<<1),mqttBytes(parts))))sent++;
+  }
+  return sent;
+}
+function relayPublish(topic,msg,to,reliable,fast){
+  relayEnsure();
+  var env={i:myId+"-"+(++relayMsgSeq),f:myId,to:to||"*",r:reliable?1:0,m:msg};
+  var text=JSON.stringify(env);
+  relayPublishRaw(topic,text,reliable,fast);
+  if(reliable){
+    var pending={topic:topic,text:text,tries:1,timer:null};
+    relayPending[env.i]=pending;
+    var resend=function(){
+      if(relayPending[env.i]!==pending)return;
+      if(pending.tries>=14){delete relayPending[env.i];return}
+      pending.tries++;
+      relayPublishRaw(topic,text,true,false);
+      pending.timer=setTimeout(resend,900);
+    };
+    pending.timer=setTimeout(resend,900);
+  }
+  return env.i;
+}
+function relayReceive(topic,text){
+  var env;
+  try{env=JSON.parse(text)}catch(e){return}
+  if(!env||!env.m||!env.i||env.f===myId)return;
+  if(env.to!=="*"&&env.to!==myId)return;
+  if(relaySeen[env.i]){
+    if(env.r)relayPublish(topic,{t:"ack",ack:env.i},env.f,false,true);
+    return;
+  }
+  relaySeen[env.i]=Date.now();relaySeenCount++;
+  if(relaySeenCount>900&&Date.now()-relaySeenCleanAt>5000){
+    relaySeenCleanAt=Date.now();
+    var cutoff=Date.now()-20000;
+    Object.keys(relaySeen).forEach(function(k){if(relaySeen[k]<cutoff)delete relaySeen[k]});
+    relaySeenCount=Object.keys(relaySeen).length;
+  }
+  if(env.m.t==="ack"){
+    var pending=relayPending[env.m.ack];
+    if(pending){clearTimeout(pending.timer);delete relayPending[env.m.ack]}
+    return;
+  }
+  if(env.r)relayPublish(topic,{t:"ack",ack:env.i},env.f,false,true);
+  var handler=relayChannels[topic];
+  if(handler)handler(env.m,env.f);
+}
+function relaySubscribe(topic,handler){
+  relayChannels[topic]=handler;
+  relayEnsure();
+  relayBrokers.forEach(function(b){if(b.open)relaySubscribeOnBroker(b,topic)});
+}
+function relayUnsubscribe(topic){
+  if(!relayChannels[topic])return;
+  delete relayChannels[topic];
+  relayBrokers.forEach(function(b){
+    if(!b.open)return;
+    var pid=b.pid;b.pid=(b.pid%65535)+1;
+    var body=mqttBytes([new Uint8Array([pid>>8,pid&255]),mqttStr(topic)]);
+    relayBrokerSend(b,mqttPacket(0xA2,body));
+  });
+}
+</script>
+<script>
+/* ================================================================
+   JEU — terrain logique 100 x 160, premier à 7.
+   L'autorité (hôte en ligne, sinon cet appareil) simule tout.
+   ================================================================ */
+var FW=100,FH=160,GOAL_HALF=20.5,PUCK_R=3.1,WIN_SCORE=7;
+var TEAM_COL=["#2f7bff","#ff4d6d"];
+var TEAM_NAME=["Bleus","Roses"];
+var DIFFS={
+  facile:{label:"Facile",speed:90,err:10,attack:0.3,reactT:0.3},
+  normal:{label:"Normal",speed:126,err:6,attack:0.65,reactT:0.19},
+  fort:{label:"Fort",speed:170,err:3,attack:0.95,reactT:0.11}
+};
+function paddleR(mode){return mode==="2v2"?4.7:5.4}
+function slotTeam(mode,i){return mode==="2v2"?(i%2):i}
+function slotCount(mode){return mode==="2v2"?4:2}
+function slotStart(mode,i){
+  var team=slotTeam(mode,i);
+  if(mode==="1v1")return{x:50,y:team===0?FH-20:20};
+  var second=(i>=2);
+  return{x:second?68:32,y:team===0?(second?FH-14:FH-32):(second?14:32)};
+}
+function clampPaddleTarget(mode,team,x,y){
+  var r=paddleR(mode);
+  x=clamp(x,r,FW-r);
+  if(team===0)y=clamp(y,FH/2,FH-r);
+  else y=clamp(y,r,FH/2);
+  return{x:x,y:y};
+}
+
+var G=null; /* état de partie courant */
+function makeSlots(mode,names){
+  var slots=[];
+  for(var i=0;i<slotCount(mode);i++){
+    var n=(names&&names[i])||{};
+    slots.push({
+      id:n.id||null,name:n.name||"",bot:!!n.bot,
+      team:slotTeam(mode,i),conn:n.conn!==false,lastSeen:0
+    });
+  }
+  return slots;
+}
+function newGame(kind,mode,slots,mySlot,opts){
+  opts=opts||{};
+  var paddles=slots.map(function(s,i){
+    var p=slotStart(mode,i);
+    return{x:p.x,y:p.y,vx:0,vy:0,tx:p.x,ty:p.y,botErrX:0,botErrT:0,botThinkT:0,strike:false};
+  });
+  G={
+    kind:kind,mode:mode,slots:slots,mySlot:mySlot,
+    myTeam:slots[mySlot]?slots[mySlot].team:0,
+    authority:opts.authority!==false,
+    difficulty:opts.difficulty||"normal",
+    code:opts.code||"",hostId:opts.hostId||null,epoch:opts.epoch||1,
+    matchId:opts.matchId||randomId(10),
+    phase:"countdown",phaseT:2.4,countKind:"start",
+    score:[0,0],puck:{x:50,y:FH/2,vx:0,vy:0},
+    paddles:paddles,goalTeam:-1,serveTo:Math.random()<0.5?0:1,
+    seq:0,snapBuf:[],lastSnapSeq:-1,lastHostSeen:nowMs(),
+    events:[],stallT:0,trail:[],particles:[],shake:0,
+    rematchVotes:{},recordedWin:false,ended:false,
+    lastSnapSent:0,lastInputSent:0,lastInputX:-999,lastInputY:-999,
+    ovlGoUntil:0,lastCountShown:-1,acc:0,startedAt:nowMs()
+  };
+  updateHud(true);
+  $("endPanel").classList.remove("on");
+  $("rematchStatus").textContent="";
+  return G;
+}
+function resetPositions(){
+  G.puck.x=50;G.puck.y=FH/2;G.puck.vx=0;G.puck.vy=0;
+  G.trail.length=0;G.stallT=0;G.stallAnchor=null;
+}
+function startMatch(){
+  if(!G)return;
+  G.score=[0,0];G.ended=false;G.recordedWin=false;G.rematchVotes={};
+  G.serveTo=Math.random()<0.5?0:1;
+  G.slots.forEach(function(s,i){
+    var p=slotStart(G.mode,i),pd=G.paddles[i];
+    pd.x=p.x;pd.y=p.y;pd.tx=p.x;pd.ty=p.y;pd.vx=0;pd.vy=0;
+  });
+  resetPositions();
+  G.phase="countdown";G.phaseT=2.4;G.countKind="start";G.lastCountShown=-1;
+  $("endPanel").classList.remove("on");
+  $("rematchStatus").textContent="";
+  updateHud(true);updateOverlay(true);
+}
+function launchServe(){
+  var speed=62,ang=(Math.random()*0.7-0.35);
+  var dir=G.serveTo===0?1:-1; /* vers l'équipe qui a encaissé */
+  G.puck.vx=Math.sin(ang)*speed;
+  G.puck.vy=Math.cos(ang)*speed*dir;
+  G.phase="play";G.ovlGoUntil=nowMs()+550;
+  SFX.count(true);vibe(25);
+  updateOverlay(true);
+}
+function pushEvent(type,power,team){
+  /* son + vibration ici, et file d'événements pour les invités */
+  if(G.authority&&G.kind==="online")G.events.push([type,Math.round(clamp(power,0,1)*100)/100,team]);
+  playEvent(type,power,team);
+}
+function playEvent(type,power,team){
+  if(type==="hit"){
+    SFX.hit(power);
+    if(team===G.myTeam||G.kind==="local")vibe(power>0.55?[18,30,28]:14);
+  }else if(type==="wall"){
+    SFX.wall(power);
+  }
+}
+function goalScored(team){
+  G.score[team]++;
+  G.goalTeam=team;
+  G.serveTo=1-team;
+  updateHud(false,team);
+  var mine=(G.kind==="local")||team===G.myTeam;
+  SFX.goal(mine);
+  vibe(mine?[60,50,60,50,140]:[90,60,90]);
+  G.shake=mine?0.7:0.45;
+  spawnConfetti(team===0?FH:0,mine?46:22);
+  if(G.score[team]>=WIN_SCORE){
+    endMatch(team);
+  }else{
+    G.phase="goal";G.phaseT=1.7;
+    /* le palet finit sa course dans le but, en ralentissant */
+    G.puck.vx*=0.25;G.puck.vy*=0.25;
+  }
+  updateOverlay(true);
+}
+function endMatch(winnerTeam){
+  G.phase="end";G.ended=true;G.winner=winnerTeam;
+  G.puck.vx*=0.2;G.puck.vy*=0.2;
+  var mine=G.kind!=="local"&&winnerTeam===G.myTeam;
+  var title,sub;
+  if(G.kind==="local"){
+    title=(winnerTeam===0?"Les Bleus gagnent !":"Les Roses gagnent !");
+    sub="Score final : "+G.score[0]+" à "+G.score[1]+". Belle partie !";
+    SFX.win();vibe([70,60,70,60,160]);
+  }else if(mine){
+    title="Victoire !";
+    sub="Tu gagnes "+G.score[G.myTeam]+" à "+G.score[1-G.myTeam]+". Champion de l'air hockey !";
+    SFX.win();vibe([70,60,70,60,70,60,200]);
+  }else{
+    title="Défaite";
+    sub="Score final : "+G.score[G.myTeam]+" à "+G.score[1-G.myTeam]+". La revanche va être terrible.";
+    SFX.lose();vibe([90,70,140]);
+  }
+  $("endTitle").textContent=title;
+  $("endSub").textContent=sub;
+  $("rematchStatus").textContent="";
+  $("endPanel").classList.add("on");
+  spawnConfetti(FH/2,mine||G.kind==="local"?90:30);
+  if(!G.recordedWin){
+    G.recordedWin=true;
+    if(G.kind==="bot"&&mine)recordWin("Bot");
+    else if(G.kind==="online"&&mine)recordWin(G.mode==="2v2"?"2v2 en ligne":"1v1 en ligne");
+    else if(G.kind==="local"&&winnerTeam===0)recordWin("Même écran");
+  }
+  updateOverlay(true);
+}
+
+/* ---------- IA du Bot ---------- */
+function botThink(i,dt){
+  var slot=G.slots[i],pd=G.paddles[i],team=slot.team;
+  var diff=DIFFS[G.difficulty]||DIFFS.normal;
+  var puck=G.puck;
+  var home=slotStart(G.mode,i);
+  var gardien=(G.mode==="2v2"&&i>=2);
+  pd.botErrT-=dt;
+  if(pd.botErrT<=0){pd.botErrT=0.35;pd.botErrX=(Math.random()*2-1)*diff.err}
+  var onMySide=team===0?puck.y>FH/2-6:puck.y<FH/2+6;
+  var comingToMe=team===0?puck.vy>12:puck.vy<-12;
+  var puckSpeed=Math.hypot(puck.vx,puck.vy);
+  var target={x:home.x,y:home.y};
+  pd.strike=false;
+  if(G.phase!=="play"){
+    /* pendant les pauses, retour à la maison, œil sur le palet */
+    target.x=clamp(lerp(home.x,puck.x,0.35),14,86);
+    target.y=home.y;
+  }else if(onMySide||comingToMe){
+    /* prédiction simple de la trajectoire jusqu'à ma ligne */
+    var lineY=home.y;
+    var t=0;
+    if(Math.abs(puck.vy)>1)t=(lineY-puck.y)/puck.vy;
+    var predX=puck.x;
+    if(t>0&&t<2.2){
+      predX=puck.x+puck.vx*t;
+      var span=FW-2*PUCK_R;
+      var m=((predX-PUCK_R)%(2*span)+2*span)%(2*span);
+      predX=PUCK_R+(m>span?2*span-m:m);
+    }
+    var deep=team===0?puck.y>FH-46:puck.y<46;
+    var canAttack=onMySide&&(!gardien||deep)&&puckSpeed<95+150*diff.attack&&Math.random()<0.98;
+    if(canAttack&&puckSpeed<240){
+      /* viser un coin du but adverse, loin de la raquette d'en face */
+      var oppGoalY=team===0?0:FH;
+      var oppPaddles=G.paddles.filter(function(p,j){return G.slots[j].team!==team});
+      var aimX=50+(Math.random()<0.5?-13:13);
+      if(oppPaddles.length){
+        var ox=oppPaddles[0].x;
+        aimX=ox<50?63:37;
+      }
+      var dx=puck.x-aimX,dy=puck.y-oppGoalY;
+      var len=Math.hypot(dx,dy)||1;
+      var behindDist=paddleR(G.mode)+PUCK_R-0.6;
+      var bx=puck.x+dx/len*behindDist,by=puck.y+dy/len*behindDist;
+      var distBehind=Math.hypot(pd.x-bx,pd.y-by);
+      if(distBehind<4.2){
+        target.x=puck.x-dx/len*12;target.y=puck.y-dy/len*12;
+        pd.strike=true;
+      }else{
+        target.x=bx;target.y=by;
+      }
+      target.x+=pd.botErrX*0.4;
+    }else{
+      /* défense : couvrir le but sur la trajectoire prédite */
+      target.x=clamp(predX+pd.botErrX,16,84);
+      target.y=gardien?home.y:(team===0?FH-24:24);
+      if(deep)target.y=team===0?FH-15:15;
+    }
+  }else{
+    /* palet chez l'adversaire : on se replace */
+    target.x=clamp(lerp(home.x,puck.x,0.4)+pd.botErrX*0.5,14,86);
+    target.y=home.y;
+  }
+  var c=clampPaddleTarget(G.mode,team,target.x,target.y);
+  pd.tx=c.x;pd.ty=c.y;
+}
+
+/* ---------- physique (autorité) ---------- */
+function stepGame(dt){
+  if(!G||!G.authority)return;
+  /* phases */
+  if(G.phase==="countdown"){
+    G.phaseT-=dt;
+    updateOverlay(false);
+    if(G.phaseT<=0)launchServe();
+  }else if(G.phase==="goal"){
+    G.phaseT-=dt;
+    G.puck.x+=G.puck.vx*dt;G.puck.y+=G.puck.vy*dt;
+    G.puck.vx*=Math.exp(-2.2*dt);G.puck.vy*=Math.exp(-2.2*dt);
+    if(G.phaseT<=0){
+      resetPositions();
+      G.phase="countdown";G.phaseT=1.05;G.countKind="serve";G.lastCountShown=-1;
+      updateOverlay(true);
+    }
+  }else if(G.phase==="end"){
+    G.puck.x+=G.puck.vx*dt;G.puck.y+=G.puck.vy*dt;
+    G.puck.vx*=Math.exp(-1.6*dt);G.puck.vy*=Math.exp(-1.6*dt);
+    G.puck.x=clamp(G.puck.x,PUCK_R,FW-PUCK_R);
+    G.puck.y=clamp(G.puck.y,PUCK_R,FH-PUCK_R);
+  }
+  /* raquettes */
+  var diff=DIFFS[G.difficulty]||DIFFS.normal;
+  G.slots.forEach(function(slot,i){
+    var pd=G.paddles[i];
+    if(slot.bot){
+      pd.botThinkT-=dt;
+      if(pd.botThinkT<=0){pd.botThinkT=diff.reactT;botThink(i,dt)}
+    }
+    var maxSpeed=slot.bot?diff.speed*(pd.strike?1.45:1):345;
+    var c=clampPaddleTarget(G.mode,slot.team,pd.tx,pd.ty);
+    pd.tx=c.x;pd.ty=c.y;
+    var dx=pd.tx-pd.x,dy=pd.ty-pd.y;
+    var dist=Math.hypot(dx,dy),maxStep=maxSpeed*dt;
+    var mx=0,my=0;
+    if(dist>0.001){
+      var step=Math.min(dist,maxStep);
+      mx=dx/dist*step;my=dy/dist*step;
+    }
+    pd.x+=mx;pd.y+=my;
+    pd.vx=dt>0?mx/dt:0;pd.vy=dt>0?my/dt:0;
+  });
+  if(G.phase!=="play")return;
+  /* palet, en sous-pas pour ne pas traverser les raquettes */
+  var puck=G.puck;
+  var speed=Math.hypot(puck.vx,puck.vy);
+  var sub=clamp(Math.ceil(speed*dt/1.1),1,14);
+  var sdt=dt/sub;
+  for(var s=0;s<sub;s++){
+    puck.x+=puck.vx*sdt;puck.y+=puck.vy*sdt;
+    var fr=Math.exp(-0.07*sdt);
+    puck.vx*=fr;puck.vy*=fr;
+    /* poteaux des buts */
+    var posts=[[50-GOAL_HALF,0],[50+GOAL_HALF,0],[50-GOAL_HALF,FH],[50+GOAL_HALF,FH]];
+    for(var pi=0;pi<4;pi++){
+      var pdx=puck.x-posts[pi][0],pdy=puck.y-posts[pi][1];
+      var pd2=pdx*pdx+pdy*pdy,rr=PUCK_R+1.7;
+      if(pd2<rr*rr&&pd2>0.0001){
+        var pl=Math.sqrt(pd2),nx=pdx/pl,ny=pdy/pl;
+        puck.x=posts[pi][0]+nx*rr;puck.y=posts[pi][1]+ny*rr;
+        var vn=puck.vx*nx+puck.vy*ny;
+        if(vn<0){
+          puck.vx-=1.92*vn*nx;puck.vy-=1.92*vn*ny;
+          pushEvent("wall",clamp(-vn/200,0,1),-1);
+        }
+      }
+    }
+    /* murs latéraux : position toujours ramenée dans le terrain,
+       même si une raquette a poussé le palet dehors */
+    if(puck.x<PUCK_R){puck.x=PUCK_R;if(puck.vx<0){pushEvent("wall",clamp(-puck.vx/220,0,1),-1);puck.vx=-puck.vx*0.92}}
+    if(puck.x>FW-PUCK_R){puck.x=FW-PUCK_R;if(puck.vx>0){pushEvent("wall",clamp(puck.vx/220,0,1),-1);puck.vx=-puck.vx*0.92}}
+    /* murs haut / bas, sauf l'ouverture du but */
+    var inMouth=Math.abs(puck.x-50)<GOAL_HALF-0.4;
+    if(puck.y<PUCK_R&&!inMouth){
+      puck.y=PUCK_R;
+      if(puck.vy<0){pushEvent("wall",clamp(-puck.vy/220,0,1),-1);puck.vy=-puck.vy*0.92}
+    }
+    if(puck.y>FH-PUCK_R&&!inMouth){
+      puck.y=FH-PUCK_R;
+      if(puck.vy>0){pushEvent("wall",clamp(puck.vy/220,0,1),-1);puck.vy=-puck.vy*0.92}
+    }
+    /* buts */
+    if(puck.y<-2.6){goalScored(0);return}
+    if(puck.y>FH+2.6){goalScored(1);return}
+    /* raquettes */
+    for(var i=0;i<G.paddles.length;i++){
+      /* (séparation ramenée dans le terrain juste après la boucle) */
+      var pd3=G.paddles[i],pr=paddleR(G.mode),sum=pr+PUCK_R;
+      var ddx=puck.x-pd3.x,ddy=puck.y-pd3.y;
+      var d2=ddx*ddx+ddy*ddy;
+      if(d2<sum*sum&&d2>0.0001){
+        var dl=Math.sqrt(d2),nnx=ddx/dl,nny=ddy/dl;
+        puck.x=pd3.x+nnx*sum;puck.y=pd3.y+nny*sum;
+        var rvx=puck.vx-pd3.vx,rvy=puck.vy-pd3.vy;
+        var rvn=rvx*nnx+rvy*nny;
+        if(rvn<0){
+          puck.vx-=1.96*rvn*nnx;
+          puck.vy-=1.96*rvn*nny;
+          puck.vx+=pd3.vx*0.35;puck.vy+=pd3.vy*0.35;
+          var sp=Math.hypot(puck.vx,puck.vy);
+          var paddleSpeed=Math.hypot(pd3.vx,pd3.vy);
+          var minOut=Math.min(305,Math.max(52,paddleSpeed*1.35));
+          if(sp>0.01&&sp<minOut){puck.vx*=minOut/sp;puck.vy*=minOut/sp;sp=minOut}
+          if(sp>315){puck.vx*=315/sp;puck.vy*=315/sp}
+          pushEvent("hit",clamp(-rvn/230,0.08,1),G.slots[i].team);
+        }
+      }
+    }
+    /* la séparation raquette ne doit jamais laisser le palet dehors */
+    puck.x=clamp(puck.x,PUCK_R,FW-PUCK_R);
+    if(Math.abs(puck.x-50)<GOAL_HALF-0.4)puck.y=clamp(puck.y,-4,FH+4);
+    else puck.y=clamp(puck.y,PUCK_R,FH-PUCK_R);
+  }
+  /* filet de sécurité : palet hors terrain = remise au centre */
+  if(puck.x<-6||puck.x>FW+6||puck.y<-9||puck.y>FH+9||!isFinite(puck.x+puck.y)){
+    resetPositions();
+    G.phase="countdown";G.phaseT=1.05;G.countKind="serve";G.lastCountShown=-1;
+    updateOverlay(true);
+    return;
+  }
+  /* palet coincé (coin, derrière une raquette) ou presque arrêté :
+     s'il ne bouge quasiment pas pendant 2,5 s, relance vers le centre */
+  if(!G.stallAnchor||Math.hypot(puck.x-G.stallAnchor.x,puck.y-G.stallAnchor.y)>11){
+    G.stallAnchor={x:puck.x,y:puck.y};
+    G.stallT=0;
+  }else{
+    G.stallT+=dt;
+    if(G.stallT>2.5){
+      G.stallT=0;G.stallAnchor=null;
+      var ang=Math.atan2(FH/2-puck.y,50-puck.x)+(Math.random()*0.6-0.3);
+      puck.x=clamp(puck.x,10,FW-10);puck.y=clamp(puck.y,12,FH-12);
+      puck.vx=Math.cos(ang)*72;puck.vy=Math.sin(ang)*72;
+      toast("Palet relancé !");
+    }
+  }
+}
+
+/* ---------- affichage invité : interpolation ---------- */
+function applySnapshot(snap){
+  if(!G||G.authority)return;
+  if(snap.epoch&&G.epoch&&snap.epoch>G.epoch){
+    /* nouvel hôte : sa numérotation repart, on repart proprement */
+    G.epoch=snap.epoch;G.lastSnapSeq=-1;G.snapBuf=[];
+  }
+  if(snap.seq<=G.lastSnapSeq)return;
+  G.lastSnapSeq=snap.seq;
+  G.lastHostSeen=nowMs();
+  G.snapBuf.push({at:nowMs(),snap:snap});
+  if(G.snapBuf.length>14)G.snapBuf.shift();
+  var prevPhase=G.phase,prevScore=G.score.slice();
+  G.phase=snap.ph;G.phaseT=snap.pt;G.countKind=snap.ck||G.countKind;
+  G.score=snap.sc.slice();G.goalTeam=snap.gt;
+  if(snap.ev)snap.ev.forEach(function(e){playEvent(e[0],e[1],e[2])});
+  if(G.score[0]!==prevScore[0]||G.score[1]!==prevScore[1]){
+    var team=G.score[0]!==prevScore[0]?0:1;
+    updateHud(false,team);
+    var mine=team===G.myTeam;
+    SFX.goal(mine);vibe(mine?[60,50,60,50,140]:[90,60,90]);
+    G.shake=mine?0.7:0.45;
+    spawnConfetti(team===0?FH:0,mine?46:22);
+  }
+  if(G.phase==="end"&&prevPhase!=="end"&&!G.ended){
+    endMatch(G.score[0]>=WIN_SCORE?0:1);
+  }
+  if(G.phase!=="end"&&prevPhase==="end"){
+    G.ended=false;$("endPanel").classList.remove("on");$("rematchStatus").textContent="";
+  }
+  if(G.phase==="play"&&prevPhase==="countdown"){
+    G.ovlGoUntil=nowMs()+550;SFX.count(true);vibe(25);
+  }
+  if(G.phase!==prevPhase||G.phase==="countdown")updateOverlay(G.phase!==prevPhase);
+}
+function guestDisplayState(){
+  /* renvoie {puck,paddles} interpolés ~75 ms dans le passé */
+  var buf=G.snapBuf;
+  if(!buf.length)return{puck:G.puck,paddles:G.paddles};
+  var rt=nowMs()-75;
+  var a=buf[0],b=buf[buf.length-1];
+  for(var i=0;i<buf.length-1;i++){
+    if(buf[i].at<=rt&&buf[i+1].at>=rt){a=buf[i];b=buf[i+1];break}
+    if(buf[i].at>rt){a=buf[i];b=buf[i];break}
+    a=buf[i];b=buf[i+1];
+  }
+  var puck,paddles;
+  if(a===b||b.at<=a.at){
+    var s=b.snap;
+    var extra=clamp((rt-b.at)/1000,0,0.12);
+    puck={x:s.pk[0]+s.pk[2]*extra,y:s.pk[1]+s.pk[3]*extra,vx:s.pk[2],vy:s.pk[3]};
+    paddles=s.pd.map(function(p){return{x:p[0],y:p[1]}});
+  }else{
+    var t=clamp((rt-a.at)/(b.at-a.at),0,1);
+    puck={
+      x:lerp(a.snap.pk[0],b.snap.pk[0],t),y:lerp(a.snap.pk[1],b.snap.pk[1],t),
+      vx:b.snap.pk[2],vy:b.snap.pk[3]
+    };
+    paddles=b.snap.pd.map(function(p,j){
+      var pa=a.snap.pd[j]||p;
+      return{x:lerp(pa[0],p[0],t),y:lerp(pa[1],p[1],t)};
+    });
+  }
+  /* ma raquette : prédiction locale immédiate */
+  var mine=G.paddles[G.mySlot];
+  if(paddles[G.mySlot])paddles[G.mySlot]={x:mine.x,y:mine.y};
+  return{puck:puck,paddles:paddles};
+}
+function guestPredictOwn(dt){
+  if(!G||G.authority)return;
+  var pd=G.paddles[G.mySlot],slot=G.slots[G.mySlot];
+  var c=clampPaddleTarget(G.mode,slot.team,pd.tx,pd.ty);
+  pd.tx=c.x;pd.ty=c.y;
+  var dx=pd.tx-pd.x,dy=pd.ty-pd.y,dist=Math.hypot(dx,dy),maxStep=345*dt;
+  if(dist>0.001){
+    var step=Math.min(dist,maxStep);
+    pd.x+=dx/dist*step;pd.y+=dy/dist*step;
+  }
+  /* resynchronisation douce si l'hôte me voit très loin */
+  var buf=G.snapBuf,last=buf[buf.length-1];
+  if(last&&last.snap.pd[G.mySlot]){
+    var hp=last.snap.pd[G.mySlot];
+    if(Math.hypot(hp[0]-pd.x,hp[1]-pd.y)>16){pd.x=hp[0];pd.y=hp[1]}
+  }
+}
+
+/* ---------- HUD + overlay ---------- */
+function teamLabel(team){
+  var names=G.slots.filter(function(s){return s.team===team}).map(function(s){return s.name||"Joueur"});
+  if(G.mode==="1v1")return names[0]||TEAM_NAME[team];
+  return names.join(" + ");
+}
+function updateHud(force,popTeam){
+  if(!G)return;
+  var left=G.kind==="local"?0:G.myTeam,right=1-left;
+  $("hudNameL").textContent=teamLabel(left);
+  $("hudNameR").textContent=teamLabel(right);
+  $("hudDotL").style.background=TEAM_COL[left];
+  $("hudDotR").style.background=TEAM_COL[right];
+  var sl=$("hudScoreL"),sr=$("hudScoreR");
+  sl.textContent=String(G.score[left]);sr.textContent=String(G.score[right]);
+  if(popTeam!==undefined){
+    var el=popTeam===left?sl:sr;
+    el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");
+  }
+}
+function setGameStatus(txt,ok){
+  $("gameStatus").textContent=txt;
+  $("connDot").classList.toggle("bad",ok===false);
+}
+function updateOverlay(force){
+  if(!G)return;
+  var ovl=$("ovl"),big=$("ovlBig"),sub=$("ovlSub");
+  var showBig=null,showSub=null;
+  if(G.phase==="countdown"){
+    if(G.countKind==="start"){
+      var n=clamp(Math.ceil(G.phaseT/0.8),1,3);
+      showBig=String(n);
+      showSub=G.mode==="2v2"?"2 contre 2 — premier à 7":"Premier à 7 buts";
+      if(G.lastCountShown!==n){G.lastCountShown=n;SFX.count(false);vibe(20)}
+    }else{
+      showBig="Prêt ?";
+      showSub="Score : "+G.score[0]+" — "+G.score[1];
+    }
+  }else if(G.phase==="goal"){
+    var mine=G.kind==="local"||G.goalTeam===G.myTeam;
+    showBig="BUT !";
+    showSub=(G.kind==="local"?(G.goalTeam===0?"Les Bleus marquent":"Les Roses marquent")
+      :(mine?"Tu marques !":"But adverse"))+"  •  "+G.score[0]+" — "+G.score[1];
+  }else if(G.phase==="play"&&nowMs()<G.ovlGoUntil){
+    showBig="GO !";
+  }else if(G.phase==="paused"){
+    showBig="Pause";
+    showSub=G.pauseMsg||"Reconnexion…";
+  }
+  if(showBig){
+    if(force||big.textContent!==showBig){
+      big.textContent=showBig;
+      big.style.animation="none";void big.offsetWidth;big.style.animation="";
+    }
+    if(showSub){sub.textContent=showSub;sub.hidden=false}else sub.hidden=true;
+    ovl.classList.add("on");
+  }else{
+    ovl.classList.remove("on");
+  }
+}
+
+/* ---------- confettis (légers) ---------- */
+function spawnConfetti(canonY,count){
+  if(!G)return;
+  var cols=["#ffd166","#ff8fab","#7bdff2","#95e6a3","#cdb4ff","#ff4d6d","#2f7bff"];
+  for(var i=0;i<count;i++){
+    G.particles.push({
+      x:50+(Math.random()*44-22),y:clamp(canonY,4,FH-4),
+      vx:(Math.random()*2-1)*46,vy:(canonY>=FH/2?-1:1)*(30+Math.random()*70),
+      r:0.9+Math.random()*1.5,col:cols[i%cols.length],
+      life:0,max:1.1+Math.random()*0.9,rot:Math.random()*6.28
+    });
+  }
+  if(G.particles.length>160)G.particles.splice(0,G.particles.length-160);
+}
+function stepParticles(dt){
+  if(!G)return;
+  G.particles=G.particles.filter(function(p){
+    p.life+=dt;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=95*dt;p.vx*=Math.exp(-1.4*dt);p.rot+=dt*7;
+    return p.life<p.max;
+  });
+  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*2.4);
+}
+
+/* ---------- dessin du terrain ---------- */
+var cv=$("cv"),ctx=cv.getContext("2d");
+var viewW=320,viewH=512;
+function fitCanvas(){
+  var zone=$("fieldZone");
+  if(!zone||currentScreen!=="scr-game")return;
+  var zw=zone.clientWidth,zh=zone.clientHeight;
+  if(zw<40||zh<40)return;
+  var w=Math.min(zw,zh*FW/FH);
+  w=Math.max(220,Math.floor(w));
+  var h=Math.floor(w*FH/FW);
+  var dpr=Math.min(window.devicePixelRatio||1,1.75);
+  viewW=w;viewH=h;
+  cv.style.width=w+"px";cv.style.height=h+"px";
+  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+}
+window.addEventListener("resize",fitCanvas);
+window.addEventListener("orientationchange",function(){setTimeout(fitCanvas,120)});
+
+function isFlipped(){return G&&G.kind!=="local"&&G.myTeam===1}
+function toView(p){
+  return isFlipped()?{x:FW-p.x,y:FH-p.y}:{x:p.x,y:p.y};
+}
+function roundRectPath(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+}
+function draw(){
+  if(!G)return;
+  var scale=cv.width/FW;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.clearRect(0,0,FW,FH);
+  if(G.shake>0){
+    ctx.translate((Math.random()*2-1)*G.shake*1.1,(Math.random()*2-1)*G.shake*1.1);
+  }
+  var disp=G.authority?{puck:G.puck,paddles:G.paddles}:guestDisplayState();
+  /* glace */
+  var grad=ctx.createLinearGradient(0,0,0,FH);
+  grad.addColorStop(0,"#e3f2ff");grad.addColorStop(0.5,"#f4fbff");grad.addColorStop(1,"#e3f2ff");
+  ctx.fillStyle=grad;ctx.fillRect(0,0,FW,FH);
+  /* moitiés teintées aux couleurs des équipes (vue locale) */
+  var topTeam=isFlipped()?0:1,bottomTeam=1-topTeam;
+  ctx.fillStyle=topTeam===0?"rgba(47,123,255,.10)":"rgba(255,77,109,.10)";
+  ctx.fillRect(0,0,FW,FH/2);
+  ctx.fillStyle=bottomTeam===0?"rgba(47,123,255,.10)":"rgba(255,77,109,.10)";
+  ctx.fillRect(0,FH/2,FW,FH/2);
+  /* lignes */
+  ctx.strokeStyle="rgba(36,29,58,.16)";ctx.lineWidth=0.7;
+  [FH*0.25,FH*0.75].forEach(function(y){
+    ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(FW,y);ctx.stroke();
+  });
+  ctx.strokeStyle="#ff4d6d";ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(0,FH/2);ctx.lineTo(FW,FH/2);ctx.stroke();
+  ctx.strokeStyle="#2f7bff";ctx.lineWidth=1.3;
+  ctx.beginPath();ctx.arc(50,FH/2,15,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#2f7bff";
+  ctx.beginPath();ctx.arc(50,FH/2,1.7,0,Math.PI*2);ctx.fill();
+  /* points d'engagement */
+  ctx.fillStyle="rgba(255,77,109,.65)";
+  [[24,FH*0.25],[76,FH*0.25],[24,FH*0.75],[76,FH*0.75]].forEach(function(p){
+    ctx.beginPath();ctx.arc(p[0],p[1],1.6,0,Math.PI*2);ctx.fill();
+  });
+  /* zones de but */
+  drawGoalZone(0,topTeam);drawGoalZone(FH,bottomTeam);
+  /* traînée du palet */
+  var puckV=toView(disp.puck);
+  G.trail.push({x:puckV.x,y:puckV.y});
+  if(G.trail.length>9)G.trail.shift();
+  var puckSpeed=Math.hypot(disp.puck.vx||0,disp.puck.vy||0);
+  if(puckSpeed>55){
+    G.trail.forEach(function(p,i){
+      ctx.globalAlpha=(i/G.trail.length)*0.20;
+      ctx.fillStyle="#241d3a";
+      ctx.beginPath();ctx.arc(p.x,p.y,PUCK_R*(0.4+0.6*i/G.trail.length),0,Math.PI*2);ctx.fill();
+    });
+    ctx.globalAlpha=1;
+  }
+  /* raquettes */
+  disp.paddles.forEach(function(p,i){
+    var slot=G.slots[i];if(!slot)return;
+    var v=toView(p);
+    drawPaddle(v.x,v.y,slot,i===G.mySlot||G.kind==="local");
+  });
+  /* palet */
+  ctx.fillStyle="rgba(36,29,58,.25)";
+  ctx.beginPath();ctx.ellipse(puckV.x+0.8,puckV.y+1.3,PUCK_R,PUCK_R*0.82,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#241d3a";
+  ctx.beginPath();ctx.arc(puckV.x,puckV.y,PUCK_R,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#fffdf7";ctx.lineWidth=0.85;
+  ctx.beginPath();ctx.arc(puckV.x,puckV.y,PUCK_R-0.75,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#ff4d6d";
+  ctx.beginPath();ctx.arc(puckV.x,puckV.y,1.05,0,Math.PI*2);ctx.fill();
+  /* prénoms sous/au-dessus des raquettes */
+  ctx.font="800 3.6px Archivo, sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  disp.paddles.forEach(function(p,i){
+    var slot=G.slots[i];if(!slot)return;
+    var v=toView(p);
+    var label=slot.name||"Joueur";
+    if(slot.bot&&label.indexOf("Bot")!==0)label+=" (Bot)";
+    var w=ctx.measureText(label).width+3.4;
+    var ly=v.y>FH/2?v.y+paddleR(G.mode)+3.4:v.y-paddleR(G.mode)-3.4;
+    ly=clamp(ly,3.4,FH-3.4);
+    ctx.fillStyle="rgba(255,253,247,.92)";
+    roundRectPath(ctx,v.x-w/2,ly-2.5,w,5,2.5);ctx.fill();
+    ctx.strokeStyle="rgba(36,29,58,.55)";ctx.lineWidth=0.45;ctx.stroke();
+    ctx.fillStyle="#241d3a";
+    ctx.fillText(label,v.x,ly+0.15);
+  });
+  /* confettis */
+  G.particles.forEach(function(p){
+    var v=toView(p);
+    ctx.save();
+    ctx.translate(v.x,v.y);ctx.rotate(p.rot);
+    ctx.globalAlpha=clamp(1-p.life/p.max,0,1);
+    ctx.fillStyle=p.col;
+    ctx.fillRect(-p.r,-p.r*0.62,p.r*2,p.r*1.24);
+    ctx.restore();
+  });
+  ctx.globalAlpha=1;
+}
+function drawGoalZone(edgeY,team){
+  var col=TEAM_COL[team];
+  var top=edgeY===0;
+  /* demi-cercle de zone */
+  ctx.strokeStyle=col;ctx.lineWidth=1.25;ctx.globalAlpha=0.75;
+  ctx.beginPath();
+  ctx.arc(50,edgeY,GOAL_HALF+6,top?0:Math.PI,top?Math.PI:Math.PI*2);
+  ctx.stroke();
+  ctx.globalAlpha=1;
+  /* bouche du but */
+  var gy=top?0:FH-4.6;
+  ctx.fillStyle="#241d3a";
+  ctx.fillRect(50-GOAL_HALF,gy,GOAL_HALF*2,4.6);
+  ctx.fillStyle=col;
+  ctx.fillRect(50-GOAL_HALF,top?4.6:FH-6.1,GOAL_HALF*2,1.5);
+  /* filet */
+  ctx.strokeStyle="rgba(255,253,247,.5)";ctx.lineWidth=0.4;
+  for(var x=50-GOAL_HALF+3;x<50+GOAL_HALF;x+=3.6){
+    ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x,gy+4.6);ctx.stroke();
+  }
+  /* poteaux */
+  [50-GOAL_HALF,50+GOAL_HALF].forEach(function(px){
+    ctx.fillStyle="#ffd166";
+    ctx.beginPath();ctx.arc(px,edgeY,1.9,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#241d3a";ctx.lineWidth=0.6;ctx.stroke();
+  });
+}
+function drawPaddle(x,y,slot,mine){
+  var r=paddleR(G.mode),col=TEAM_COL[slot.team];
+  ctx.fillStyle="rgba(36,29,58,.28)";
+  ctx.beginPath();ctx.ellipse(x+0.9,y+1.6,r,r*0.86,0,0,Math.PI*2);ctx.fill();
+  if(mine&&G.kind!=="local"){
+    ctx.strokeStyle="#ffd166";ctx.lineWidth=1.15;
+    ctx.beginPath();ctx.arc(x,y,r+1.7+Math.sin(nowMs()/220)*0.45,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.fillStyle=col;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#241d3a";ctx.lineWidth=0.95;ctx.stroke();
+  ctx.strokeStyle="rgba(255,253,247,.9)";ctx.lineWidth=0.8;
+  ctx.beginPath();ctx.arc(x,y,r-1.5,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#fffdf7";
+  ctx.beginPath();ctx.arc(x,y,r*0.42,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#241d3a";ctx.lineWidth=0.8;ctx.stroke();
+  ctx.fillStyle=col;
+  ctx.beginPath();ctx.arc(x,y,r*0.18,0,Math.PI*2);ctx.fill();
+}
+
+/* ---------- contrôles doigt / souris / clavier ---------- */
+var pointers={}; /* pointerId -> slot */
+function pointerLogical(e){
+  var rect=cv.getBoundingClientRect();
+  var vx=(e.clientX-rect.left)/rect.width*FW;
+  var vy=(e.clientY-rect.top)/rect.height*FH;
+  return{vx:vx,vy:vy};
+}
+function setPaddleFromPointer(slotIdx,e){
+  if(!G||!G.paddles[slotIdx])return;
+  var p=pointerLogical(e);
+  var cx=isFlipped()?FW-p.vx:p.vx;
+  var cy=isFlipped()?FH-p.vy:p.vy;
+  if(e.pointerType==="touch"){
+    /* raquette légèrement devant le doigt pour la voir */
+    cy+=G.slots[slotIdx].team===0?-4.6:4.6;
+  }
+  var c=clampPaddleTarget(G.mode,G.slots[slotIdx].team,cx,cy);
+  G.paddles[slotIdx].tx=c.x;G.paddles[slotIdx].ty=c.y;
+}
+function slotForPointer(e){
+  if(!G)return -1;
+  if(G.kind==="local"){
+    var p=pointerLogical(e);
+    return p.vy<FH/2?1:0;
+  }
+  return G.mySlot;
+}
+cv.addEventListener("pointerdown",function(e){
+  if(!G)return;
+  e.preventDefault();
+  SFX.unlock();
+  var slot=slotForPointer(e);
+  pointers[e.pointerId]=slot;
+  try{cv.setPointerCapture(e.pointerId)}catch(err){}
+  setPaddleFromPointer(slot,e);
+});
+cv.addEventListener("pointermove",function(e){
+  if(!G)return;
+  if(pointers[e.pointerId]!==undefined){
+    e.preventDefault();
+    setPaddleFromPointer(pointers[e.pointerId],e);
+  }else if(e.pointerType==="mouse"){
+    setPaddleFromPointer(slotForPointer(e),e);
+  }
+});
+function endPointer(e){delete pointers[e.pointerId]}
+cv.addEventListener("pointerup",endPointer);
+cv.addEventListener("pointercancel",endPointer);
+cv.addEventListener("contextmenu",function(e){e.preventDefault()});
+document.addEventListener("touchmove",function(e){
+  if(currentScreen==="scr-game")e.preventDefault();
+},{passive:false});
+
+var keysDown={};
+document.addEventListener("keydown",function(e){
+  if(currentScreen!=="scr-game")return;
+  keysDown[e.code]=true;
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].indexOf(e.code)>=0)e.preventDefault();
+});
+document.addEventListener("keyup",function(e){delete keysDown[e.code]});
+function applyKeyboard(dt){
+  if(!G||currentScreen!=="scr-game")return;
+  var speed=165*dt;
+  function move(slot,up,left,down,right){
+    var pd=G.paddles[slot];if(!pd)return;
+    var dx=0,dy=0;
+    if(keysDown[left])dx-=speed;
+    if(keysDown[right])dx+=speed;
+    if(keysDown[up])dy-=speed;
+    if(keysDown[down])dy+=speed;
+    if(dx||dy){
+      /* en vue inversée, les flèches suivent l'écran */
+      if(isFlipped()&&G.kind!=="local"){dx=-dx;dy=-dy}
+      var c=clampPaddleTarget(G.mode,G.slots[slot].team,pd.tx+dx,pd.ty+dy);
+      pd.tx=c.x;pd.ty=c.y;
+    }
+  }
+  if(G.kind==="local"){
+    move(0,"KeyW","KeyA","KeyS","KeyD");
+    move(1,"ArrowUp","ArrowLeft","ArrowDown","ArrowRight");
+  }else{
+    move(G.mySlot,"KeyW","KeyA","KeyS","KeyD");
+    move(G.mySlot,"ArrowUp","ArrowLeft","ArrowDown","ArrowRight");
+  }
+}
+
+/* ---------- boucle principale ---------- */
+var lastFrame=nowMs();
+function frame(){
+  requestAnimationFrame(frame);
+  var t=nowMs();
+  var dt=Math.min((t-lastFrame)/1000,0.05);
+  lastFrame=t;
+  if(currentScreen!=="scr-game"||!G)return;
+  applyKeyboard(dt);
+  if(G.authority){
+    G.acc+=dt;
+    var step=1/120,guard=0;
+    while(G.acc>=step&&guard<8){
+      stepGame(step);
+      G.acc-=step;guard++;
+    }
+    if(guard>=8)G.acc=0;
+    if(G.kind==="online")hostNetTick(t);
+  }else{
+    guestPredictOwn(dt);
+    guestNetTick(t);
+    if(G.phase==="countdown")updateOverlay(false);
+    if(G.phase==="play"&&t<G.ovlGoUntil)updateOverlay(false);
+    else if(G.phase==="play"&&$("ovl").classList.contains("on")&&t>=G.ovlGoUntil)updateOverlay(true);
+  }
+  stepParticles(dt);
+  draw();
+}
+</script>
+<script>
+/* ================================================================
+   EN LIGNE — salon par code (1v1 / 2v2), matchmaking 1v1.
+   L'hôte simule et diffuse l'état ; si l'hôte disparaît, le
+   joueur suivant prend le relais et la partie continue.
+   ================================================================ */
+function r2(v){return Math.round(v*100)/100}
+var net=null;
+function serializeSlots(slots){
+  return slots.map(function(s){
+    return{id:s.id,name:s.name,bot:!!s.bot,team:s.team,conn:s.conn!==false,filled:!!s.filled};
+  });
+}
+function emptySlots(mode){
+  var slots=[];
+  for(var i=0;i<slotCount(mode);i++){
+    slots.push({id:null,name:"",bot:false,team:slotTeam(mode,i),conn:false,filled:false,lastSeen:0});
+  }
+  return slots;
+}
+function botNameFor(slots,i){
+  var n=1;
+  slots.forEach(function(s){if(s.bot)n++});
+  return n<=1?"Bot":"Bot "+n;
+}
+function leaveNet(sendBye){
+  if(!net)return;
+  if(sendBye&&net.topic)relayPublish(net.topic,{t:"bye"},"*",false,true);
+  [net.helloTimer,net.hbTimer,net.lobbyTimer].forEach(function(t){if(t)clearInterval(t)});
+  if(net.topic)relayUnsubscribe(net.topic);
+  Object.keys(relayPending).forEach(function(k){
+    clearTimeout(relayPending[k].timer);delete relayPending[k];
+  });
+  net=null;
+}
+function enterSalon(code,isHost,mode,fromMM){
+  leaveNet(false);
+  stopMatchmaking(false);
+  net={
+    code:code,topic:RELAY_BASE+"salon/"+code,isHost:isHost,mode:mode,
+    slots:null,started:false,epoch:1,hostId:isHost?myId:null,mySlot:-1,
+    fromMM:!!fromMM,helloTimer:null,hbTimer:null,lobbyTimer:null,
+    joinSince:nowMs(),lastHostMsg:nowMs(),full:false,lastWatch:0
+  };
+  if(isHost){
+    net.slots=emptySlots(mode);
+    net.slots[0]={id:myId,name:myName(),bot:false,team:0,conn:true,filled:false,lastSeen:nowMs()};
+    net.mySlot=0;
+  }
+  relaySubscribe(net.topic,onSalonMsg);
+  show("scr-lobby");
+  $("lobbyErr").classList.remove("on");
+  renderLobby();
+  if(isHost){
+    broadcastLobby();
+    net.lobbyTimer=setInterval(function(){
+      if(net&&net.isHost&&!net.started)broadcastLobby();
+    },1200);
+  }else{
+    var sendHello=function(){
+      if(!net||net.isHost)return;
+      relayPublish(net.topic,{t:"hello",name:myName()},"*",false,false);
+      if(net.mySlot<0&&nowMs()-net.joinSince>12000&&!net.full){
+        showLobbyError("Salon introuvable pour le moment. Vérifie le code, et que l'hôte a bien le salon ouvert. On continue d'essayer…");
+      }
+    };
+    sendHello();
+    net.helloTimer=setInterval(sendHello,750);
+  }
+  net.hbTimer=setInterval(function(){
+    if(!net)return;
+    relayPublish(net.topic,{t:"hb",name:myName()},"*",false,true);
+    netWatchdog();
+  },2000);
+  SFX.select();vibe(20);
+}
+function showLobbyError(msg){
+  var e=$("lobbyErr");e.textContent=msg;e.classList.add("on");
+  SFX.error();vibe([50,40,50]);
+}
+function broadcastLobby(to){
+  if(!net||!net.isHost)return;
+  relayPublish(net.topic,{
+    t:"lobby",mode:net.mode,epoch:net.epoch,started:net.started,
+    slots:serializeSlots(net.slots)
+  },to||"*",!!to,false);
+}
+function broadcastSlots(){
+  if(!net||!net.isHost)return;
+  relayPublish(net.topic,{t:"slots",epoch:net.epoch,slots:serializeSlots(net.slots)},"*",true,false);
+  if(!net.started)renderLobby();
+}
+function findSlotById(slots,id){
+  for(var i=0;i<slots.length;i++)if(slots[i].id===id)return i;
+  return -1;
+}
+function hostAssignGuest(fromId,name){
+  var slots=net.slots;
+  var existing=findSlotById(slots,fromId);
+  if(existing>=0){
+    var s=slots[existing];
+    var wasBot=s.bot;
+    s.bot=false;s.conn=true;s.name=name||s.name;s.lastSeen=nowMs();
+    if(wasBot){toast(s.name+" est de retour !");broadcastSlots()}
+    return existing;
+  }
+  /* place libre, puis place de Bot remplaçable, puis déconnecté */
+  var idx=-1,i;
+  for(i=0;i<slots.length;i++)if(!slots[i].id&&!slots[i].bot){idx=i;break}
+  if(idx<0)for(i=0;i<slots.length;i++)if(slots[i].bot&&slots[i].filled){idx=i;break}
+  if(idx<0)for(i=0;i<slots.length;i++)if(slots[i].id&&!slots[i].conn){idx=i;break}
+  if(idx<0)return -1;
+  slots[idx]={id:fromId,name:name||"Joueur",bot:false,team:slotTeam(net.mode,idx),conn:true,filled:false,lastSeen:nowMs()};
+  SFX.join();vibe(35);
+  toast((name||"Un joueur")+" a rejoint le salon !");
+  return idx;
+}
+function onSalonMsg(msg,fromId){
+  if(!net||!msg||!msg.t)return;
+  var slots=net.slots;
+  /* présence : tout le monde suit tout le monde */
+  if(slots&&(msg.t==="hb"||msg.t==="hello"||msg.t==="in")){
+    var si=findSlotById(slots,fromId);
+    if(si>=0){
+      slots[si].lastSeen=nowMs();
+      if(msg.name&&slots[si].id===fromId)slots[si].name=msg.name;
+      if(slots[si].bot&&slots[si].id===fromId){
+        slots[si].bot=false;slots[si].conn=true;
+        if(net.isHost)broadcastSlots();
+        toast(slots[si].name+" est de retour !");
+      }else slots[si].conn=true;
+    }
+  }
+  if(net.isHost){
+    if(msg.t==="hello"){
+      var idx=hostAssignGuest(fromId,msg.name);
+      if(idx<0){
+        relayPublish(net.topic,{t:"full",mode:net.mode},fromId,true,false);
+      }else{
+        broadcastLobby(fromId);
+        broadcastLobby();
+        if(net.started)sendStartTo(fromId);
+        renderLobby();
+      }
+    }else if(msg.t==="need"){
+      if(net.started)sendStartTo(fromId);
+      else broadcastLobby(fromId);
+    }else if(msg.t==="in"&&net.started&&G){
+      var ii=findSlotById(G.slots,fromId);
+      if(ii>=0&&!G.slots[ii].bot){
+        var c=clampPaddleTarget(G.mode,G.slots[ii].team,Number(msg.x)||50,Number(msg.y)||FH/2);
+        G.paddles[ii].tx=c.x;G.paddles[ii].ty=c.y;
+      }
+    }else if(msg.t==="rematch"&&G){
+      var ri=findSlotById(G.slots,fromId);
+      if(ri>=0){G.rematchVotes[ri]=true;hostCheckRematch()}
+    }else if(msg.t==="bye"){
+      var bi=findSlotById(net.slots,fromId);
+      if(bi>=0){net.slots[bi].conn=false;net.slots[bi].lastSeen=nowMs()-4200}
+    }else if((msg.t==="snap"||msg.t==="lobby"||msg.t==="host")&&msg.epoch>net.epoch){
+      /* un autre hôte a pris le relais pendant mon absence : je redeviens invité */
+      demoteToGuest(fromId,msg.epoch);
+      onSalonMsg(msg,fromId);
+    }
+    return;
+  }
+  /* ----- côté invité ----- */
+  if(msg.t==="full"){
+    net.full=true;
+    if(net.helloTimer){clearInterval(net.helloTimer);net.helloTimer=null}
+    showLobbyError("Ce salon est plein ("+(msg.mode||net.mode)+"). Demande à l'hôte de créer un salon 2v2, ou rejoins un autre code.");
+    $("lobbyStatus").textContent="Salon plein.";
+    return;
+  }
+  var fromHost=(fromId===net.hostId)||(msg.epoch&&msg.epoch>net.epoch)||!net.hostId;
+  if(msg.t==="lobby"&&fromHost){
+    if(msg.epoch&&msg.epoch<net.epoch)return;
+    net.epoch=msg.epoch||net.epoch;
+    net.hostId=fromId;net.mode=msg.mode||net.mode;
+    net.lastHostMsg=nowMs();
+    if(!net.started){
+      net.slots=msg.slots.map(function(s,i){
+        s.team=slotTeam(net.mode,i);s.lastSeen=s.id===myId?nowMs():(s.lastSeen||nowMs());
+        return s;
+      });
+      net.mySlot=findSlotById(net.slots,myId);
+      if(net.mySlot>=0&&net.helloTimer){clearInterval(net.helloTimer);net.helloTimer=null}
+      $("lobbyErr").classList.remove("on");
+      renderLobby();
+      if(msg.started)relayPublish(net.topic,{t:"need"},net.hostId,true,false);
+    }
+  }else if(msg.t==="slots"&&fromHost){
+    if(msg.epoch&&msg.epoch<net.epoch)return;
+    net.epoch=msg.epoch||net.epoch;net.hostId=fromId;net.lastHostMsg=nowMs();
+    var fresh=msg.slots;
+    if(net.slots){
+      fresh.forEach(function(s,i){
+        if(net.slots[i]){
+          var keepSeen=net.slots[i].lastSeen;
+          net.slots[i]=s;net.slots[i].team=slotTeam(net.mode,i);
+          net.slots[i].lastSeen=keepSeen||nowMs();
+        }
+      });
+      if(G)G.slots=net.slots;
+      net.mySlot=findSlotById(net.slots,myId);
+      if(!net.started)renderLobby();
+      else updateHud(true);
+    }
+  }else if(msg.t==="start"&&fromHost){
+    if(msg.epoch&&msg.epoch<net.epoch)return;
+    net.epoch=msg.epoch||net.epoch;net.hostId=fromId;net.lastHostMsg=nowMs();
+    guestStartMatch(msg);
+  }else if(msg.t==="snap"&&fromHost&&net.started&&G){
+    if(msg.epoch&&msg.epoch<net.epoch)return;
+    net.epoch=msg.epoch||net.epoch;net.hostId=fromId;net.lastHostMsg=nowMs();
+    applySnapshot(msg);
+    if($("connDot").classList.contains("bad"))setGameStatus(onlineStatusText(),true);
+  }else if(msg.t==="votes"&&fromHost){
+    net.lastHostMsg=nowMs();
+    updateRematchStatus(msg.votes,msg.total);
+  }else if(msg.t==="host"){
+    if(msg.epoch&&msg.epoch>net.epoch){
+      net.epoch=msg.epoch;net.hostId=fromId;net.lastHostMsg=nowMs();
+      if(msg.slots&&net.slots){
+        msg.slots.forEach(function(s,i){
+          if(net.slots[i]){var ks=net.slots[i].lastSeen;net.slots[i]=s;net.slots[i].team=slotTeam(net.mode,i);net.slots[i].lastSeen=ks||nowMs()}
+        });
+        if(G)G.slots=net.slots;
+      }
+      toast("Un nouvel hôte prend le relais, la partie continue !");
+      if(!net.started)renderLobby();
+    }
+  }else if(msg.t==="bye"&&fromId===net.hostId){
+    net.lastHostMsg=nowMs()-6200; /* promotion rapide */
+    netWatchdog();
+  }
+}
+function demoteToGuest(newHostId,epoch){
+  net.isHost=false;net.hostId=newHostId;net.epoch=epoch;
+  net.lastHostMsg=nowMs();
+  if(net.lobbyTimer){clearInterval(net.lobbyTimer);net.lobbyTimer=null}
+  if(G){
+    G.authority=false;G.hostId=newHostId;G.epoch=epoch;
+    G.snapBuf=[];G.lastSnapSeq=-1;G.lastHostSeen=nowMs();
+    setGameStatus(onlineStatusText(),true);
+  }
+  if(!net.started)renderLobby();
+}
+function onlineStatusText(){
+  if(!net)return"Premier à 7";
+  return (net.mode==="2v2"?"2v2":"1v1")+" en ligne • Salon "+net.code;
+}
+function sendStartTo(to){
+  if(!net||!G)return;
+  relayPublish(net.topic,{
+    t:"start",mode:net.mode,epoch:net.epoch,matchId:G.matchId,
+    slots:serializeSlots(net.slots)
+  },to||"*",true,false);
+}
+function hostStartMatch(){
+  if(!net||!net.isHost)return;
+  /* places libres remplies par des Bots */
+  net.slots.forEach(function(s,i){
+    if(!s.id&&!s.bot){
+      net.slots[i]={id:null,name:botNameFor(net.slots,i),bot:true,team:slotTeam(net.mode,i),conn:true,filled:true,lastSeen:nowMs()};
+    }else if(s.id&&!s.conn){
+      s.bot=true;s.filled=false;
+    }
+  });
+  var firstStart=!net.started;
+  net.started=true;
+  if(firstStart||!G){
+    newGame("online",net.mode,net.slots,net.mySlot,{
+      authority:true,code:net.code,hostId:myId,epoch:net.epoch,difficulty:"normal"
+    });
+  }else{
+    G.slots=net.slots;G.matchId=randomId(10);
+  }
+  G.epoch=net.epoch;G.hostId=myId;
+  show("scr-game");
+  setGameStatus(onlineStatusText(),true);
+  $("controlsHint").textContent="Glisse ton doigt ou ta souris. Ta raquette est en bas, avec l'anneau doré.";
+  startMatch();
+  sendStartTo("*");
+  SFX.select();vibe(30);
+}
+function guestStartMatch(msg){
+  net.mode=msg.mode||net.mode;
+  net.slots=msg.slots.map(function(s,i){
+    s.team=slotTeam(net.mode,i);s.lastSeen=nowMs();return s;
+  });
+  net.mySlot=findSlotById(net.slots,myId);
+  if(net.mySlot<0){
+    relayPublish(net.topic,{t:"hello",name:myName()},"*",false,false);
+    return;
+  }
+  var already=net.started&&G&&G.matchId===msg.matchId;
+  net.started=true;
+  if(already)return;
+  if(!G||G.kind!=="online"){
+    newGame("online",net.mode,net.slots,net.mySlot,{
+      authority:false,code:net.code,hostId:net.hostId,epoch:net.epoch,
+      matchId:msg.matchId,difficulty:"normal"
+    });
+  }else{
+    G.slots=net.slots;G.mySlot=net.mySlot;G.myTeam=net.slots[net.mySlot].team;
+    G.matchId=msg.matchId;G.authority=false;G.snapBuf=[];G.lastSnapSeq=-1;
+  }
+  G.epoch=net.epoch;G.hostId=net.hostId;
+  show("scr-game");
+  setGameStatus(onlineStatusText(),true);
+  $("controlsHint").textContent="Glisse ton doigt ou ta souris. Ta raquette est en bas, avec l'anneau doré.";
+  startMatch();
+  SFX.select();vibe(30);
+}
+function renderLobby(){
+  if(!net)return;
+  $("lobbyTitle").textContent="Salon "+(net.mode==="2v2"?"2v2":"1v1");
+  $("lobbyCode").textContent=net.code;
+  var slots=net.slots||emptySlots(net.mode);
+  [0,1].forEach(function(team){
+    var box=$("team"+team+"Slots");box.innerHTML="";
+    slots.forEach(function(s,i){
+      if(s.team!==team)return;
+      var row=document.createElement("div");
+      var empty=!s.id&&!s.bot;
+      row.className="slot"+(empty?" empty":"");
+      var av=document.createElement("span");av.className="av";
+      av.style.background=empty?"#cdb4ff":TEAM_COL[team];
+      av.textContent=empty?"?":(s.name||"J").charAt(0).toUpperCase();
+      var nm=document.createElement("span");nm.className="nm";
+      nm.textContent=empty?(net.mode==="2v2"?"Place libre (Bot si lancement)":"En attente d'un joueur…"):(s.name||"Joueur");
+      row.appendChild(av);row.appendChild(nm);
+      if(s.id===myId){
+        var tag=document.createElement("span");tag.className="tag";tag.textContent="Toi";row.appendChild(tag);
+      }else if(s.bot){
+        var tag2=document.createElement("span");tag2.className="tag";tag2.textContent="Bot";row.appendChild(tag2);
+      }else if(!empty&&s.conn!==false){
+        var dot=document.createElement("span");dot.className="pulse-dot";row.appendChild(dot);
+      }
+      if(net.hostId&&s.id===net.hostId){
+        var tag3=document.createElement("span");tag3.className="tag";tag3.style.background="var(--mint)";tag3.textContent="Hôte";row.appendChild(tag3);
+      }
+      box.appendChild(row);
+    });
+  });
+  var humans=slots.filter(function(s){return s.id&&!s.bot}).length;
+  var btn=$("btnStartGame");
+  if(net.isHost){
+    btn.hidden=false;
+    $("btnStartLabel").textContent=
+      net.mode==="1v1"?(humans>=2?"Lancer la partie":"Lancer contre un Bot")
+      :(humans>=4?"Lancer la partie":"Lancer (places libres = Bots)");
+    $("lobbyStatus").textContent=
+      net.mode==="1v1"?(humans>=2?"Ton adversaire est là. À toi de lancer !":"En attente de ton adversaire… Tu peux aussi lancer contre un Bot.")
+      :(humans>=4?"Les 4 joueurs sont là. À toi de lancer !":humans+" joueur"+(humans>1?"s":"")+" dans le salon. Lance quand tu veux, les Bots complètent.");
+    $("lobbyHint").textContent=net.mode==="2v2"
+      ?"Deux raquettes par équipe. Un pote qui arrive en cours de partie prend la place d'un Bot."
+      :"Ton adversaire peut être sur téléphone ou PC.";
+  }else{
+    btn.hidden=true;
+    $("lobbyStatus").textContent=net.mySlot>=0
+      ?"Tu es dans le salon ! En attente du lancement par l'hôte…"
+      :"Connexion au salon…";
+    $("lobbyHint").textContent="Garde cette page ouverte, la partie démarrera toute seule.";
+  }
+}
+$("btnStartGame").addEventListener("click",function(){
+  if(net&&net.isHost)hostStartMatch();
+});
+$("btnLeaveLobby").addEventListener("click",function(){
+  SFX.click();vibe(15);leaveNet(true);show("scr-home");
+});
+function copyText(txt,okMsg){
+  function done(){toast(okMsg);SFX.select();vibe(25)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(function(){fallback()});
+  }else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done()}catch(e){toast(txt)}
+    document.body.removeChild(ta);
+  }
+}
+$("btnCopyCode").addEventListener("click",function(){
+  if(net)copyText(net.code,"Code copié : "+net.code);
+});
+$("btnCopyLink").addEventListener("click",function(){
+  if(net)copyText("https://onome-web.github.io/air-hockey-en-ligne/?salon="+net.code,"Lien d'invitation copié !");
+});
+
+/* ----- flux réseau pendant la partie ----- */
+function hostNetTick(t){
+  if(!net||!net.isHost||!G)return;
+  if(t-G.lastSnapSent>=33){
+    G.lastSnapSent=t;
+    relayPublish(net.topic,{
+      t:"snap",seq:++G.seq,epoch:net.epoch,ph:G.phase,pt:r2(Math.max(0,G.phaseT)),
+      ck:G.countKind,sc:G.score.slice(),gt:G.goalTeam,
+      pk:[r2(G.puck.x),r2(G.puck.y),r2(G.puck.vx),r2(G.puck.vy)],
+      pd:G.paddles.map(function(p){return[r2(p.x),r2(p.y)]}),
+      ev:G.events.splice(0,G.events.length)
+    },"*",false,true);
+  }
+  if(t-net.lastWatch>600){
+    net.lastWatch=t;
+    var changed=false;
+    net.slots.forEach(function(s,i){
+      if(s.id&&s.id!==myId&&!s.bot&&s.conn&&t-s.lastSeen>6500){
+        s.conn=false;s.bot=true;changed=true;
+        toast(s.name+" s'est déconnecté, un Bot prend sa raquette.");
+        if(!net.started){/* en salon, on libère après un délai plus long */}
+      }
+      if(!net.started&&s.id&&s.id!==myId&&!s.conn&&t-s.lastSeen>20000){
+        net.slots[i]={id:null,name:"",bot:false,team:slotTeam(net.mode,i),conn:false,filled:false,lastSeen:0};
+        changed=true;
+      }
+    });
+    if(changed){
+      broadcastSlots();if(!net.started)renderLobby();
+      if(G&&G.phase==="end")hostCheckRematch();
+    }
+  }
+}
+function guestNetTick(t){
+  if(!net||net.isHost||!G)return;
+  if(t-G.lastInputSent>=33){
+    var pd=G.paddles[G.mySlot];
+    if(Math.abs(pd.tx-G.lastInputX)>0.08||Math.abs(pd.ty-G.lastInputY)>0.08||t-G.lastInputSent>=400){
+      G.lastInputSent=t;G.lastInputX=pd.tx;G.lastInputY=pd.ty;
+      relayPublish(net.topic,{t:"in",x:r2(pd.tx),y:r2(pd.ty)},net.hostId||"*",false,true);
+    }
+  }
+  var silent=t-net.lastHostMsg;
+  if(silent>2600&&G.phase!=="end"){
+    setGameStatus("Connexion à l'hôte perdue… reconnexion en cours",false);
+  }
+}
+function netWatchdog(){
+  if(!net)return;
+  var t=nowMs();
+  if(net.isHost){
+    if(!net.started)hostNetTick(t);
+    return;
+  }
+  /* invité : l'hôte a disparu ? */
+  if(t-net.lastHostMsg<7500)return;
+  if(!net.slots)return;
+  /* candidat à la promotion : premier humain encore présent */
+  var candidates=[];
+  net.slots.forEach(function(s,i){
+    if(s.id&&!s.bot&&(s.id===myId||t-s.lastSeen<9000))candidates.push(i);
+  });
+  if(!candidates.length)return;
+  if(net.slots[candidates[0]].id!==myId){
+    if(net.started&&G&&G.phase!=="end"){
+      G.phase="paused";G.pauseMsg="L'hôte s'est déconnecté, on reprend…";
+      updateOverlay(true);
+    }
+    return;
+  }
+  promoteToHost();
+}
+function promoteToHost(){
+  if(!net||net.isHost)return;
+  net.isHost=true;net.hostId=myId;net.epoch++;
+  net.lastHostMsg=nowMs();
+  net.mySlot=findSlotById(net.slots,myId);
+  /* l'ancien hôte devient un Bot en attendant son retour */
+  net.slots.forEach(function(s){
+    if(s.id&&s.id!==myId&&nowMs()-s.lastSeen>7500){s.conn=false;s.bot=true}
+  });
+  relayPublish(net.topic,{t:"host",epoch:net.epoch,slots:serializeSlots(net.slots)},"*",true,false);
+  if(net.started&&G){
+    /* reprendre la simulation depuis le dernier état connu */
+    var buf=G.snapBuf,last=buf[buf.length-1];
+    if(last){
+      var s=last.snap;
+      G.puck={x:s.pk[0],y:s.pk[1],vx:s.pk[2],vy:s.pk[3]};
+      s.pd.forEach(function(p,i){
+        if(G.paddles[i]&&i!==G.mySlot){G.paddles[i].x=p[0];G.paddles[i].y=p[1];G.paddles[i].tx=p[0];G.paddles[i].ty=p[1]}
+      });
+      G.score=s.sc.slice();
+      if(s.ph==="paused"||s.ph==="play")G.phase="play";
+      else{G.phase=s.ph;G.phaseT=Math.max(0.4,s.pt)}
+      if(G.phase==="countdown"&&G.countKind==="start")G.phaseT=Math.min(G.phaseT,1.2);
+    }else if(G.phase==="paused"){
+      G.phase="play";
+    }
+    G.authority=true;G.hostId=myId;G.epoch=net.epoch;G.snapBuf=[];
+    G.seq=Math.max(G.seq,G.lastSnapSeq);
+    G.rematchVotes={};
+    updateHud(true);updateOverlay(true);
+    setGameStatus(onlineStatusText(),true);
+    toast("L'hôte s'est déconnecté : tu prends le relais, la partie continue !");
+    SFX.join();vibe([40,40,80]);
+  }else{
+    net.lobbyTimer=setInterval(function(){
+      if(net&&net.isHost&&!net.started)broadcastLobby();
+    },1200);
+    broadcastLobby();
+    renderLobby();
+    toast("L'hôte s'est déconnecté : tu deviens l'hôte du salon.");
+  }
+}
+
+/* ----- revanche ----- */
+function updateRematchStatus(votes,total){
+  if(votes===undefined&&G){
+    votes=Object.keys(G.rematchVotes).length;
+    total=G.slots.filter(function(s){return s.id&&!s.bot}).length;
+  }
+  $("rematchStatus").textContent=votes>0
+    ?"Revanche : "+votes+"/"+total+" joueur"+(total>1?"s":"")+" prêt"+(votes>1?"s":"")+"…"
+    :"";
+}
+function hostCheckRematch(){
+  if(!net||!net.isHost||!G)return;
+  var humans=G.slots.filter(function(s){return s.id&&!s.bot});
+  var votes=Object.keys(G.rematchVotes).length;
+  relayPublish(net.topic,{t:"votes",votes:votes,total:humans.length},"*",false,false);
+  updateRematchStatus(votes,humans.length);
+  if(votes>=humans.length){
+    G.rematchVotes={};
+    hostStartMatch();
+  }
+}
+function requestRematch(){
+  SFX.click();vibe(20);
+  if(!G)return;
+  if(G.kind==="online"&&net){
+    if(net.isHost){
+      G.rematchVotes[net.mySlot]=true;
+      hostCheckRematch();
+    }else{
+      relayPublish(net.topic,{t:"rematch"},net.hostId||"*",true,false);
+      $("rematchStatus").textContent="Revanche demandée ! En attente des autres joueurs…";
+    }
+  }else{
+    startMatch();
+  }
+}
+$("btnRematch").addEventListener("click",requestRematch);
+$("btnHome2").addEventListener("click",leaveGameToHome);
+$("btnLeaveGame").addEventListener("click",function(){SFX.click();vibe(15);leaveGameToHome()});
+function leaveGameToHome(){
+  leaveNet(true);
+  G=null;
+  show("scr-home");
+  loadBoard();
+}
+
+/* ================================================================
+   MATCHMAKING 1v1 — vrai joueur d'abord, Bot après 20 s.
+   ================================================================ */
+var mm=null;
+var MM_TOPIC=RELAY_BASE+"lobby1v1";
+function deriveCode(idA,idB){
+  var s=[idA,idB].sort().join("-"),h=0;
+  for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
+  var chars="ABCDEFGHJKMNPQRSTUVWXYZ23456789",code="";
+  for(var j=0;j<5;j++){code+=chars[h%chars.length];h=Math.floor(h/chars.length)+7}
+  return code;
+}
+function startMatchmaking(){
+  if(isOffline()){
+    toast("Sans connexion : match contre le Bot");
+    startBotMatch("1v1","normal");
+    return;
+  }
+  leaveNet(false);
+  mm={seekers:{},deadline:nowMs()+20000,paired:false,pairSince:0,pairWith:null,timer:null,countTimer:null};
+  show("scr-mm");
+  $("mmStatus").textContent="Recherche d'un vrai joueur…";
+  $("mmCount").textContent="20";
+  relaySubscribe(MM_TOPIC,onSeekMsg);
+  var seek=function(){
+    if(!mm||mm.paired)return;
+    relayPublish(MM_TOPIC,{t:"seek",name:myName()},"*",false,false);
+    mmTick();
+  };
+  seek();
+  mm.timer=setInterval(seek,800);
+  mm.countTimer=setInterval(function(){
+    if(!mm)return;
+    var left=Math.max(0,Math.ceil((mm.deadline-nowMs())/1000));
+    $("mmCount").textContent=String(left);
+    if(left<=5&&left>0)SFX.count(false);
+    if(left<=0){
+      stopMatchmaking(false);
+      toast("Personne pour le moment : match contre le Bot");
+      startBotMatch("1v1","normal");
+    }
+  },250);
+}
+function onSeekMsg(msg,fromId){
+  if(!mm||mm.paired||!msg)return;
+  if(msg.t==="seek"){
+    mm.seekers[fromId]={name:msg.name||"Joueur",at:nowMs()};
+    mmTick();
+  }else if(msg.t==="pair"){
+    /* l'hôte désigné m'invite dans le salon */
+    mm.paired=true;
+    var code=msg.code;
+    stopMatchmaking(false);
+    toast("Joueur trouvé : "+(msg.name||"un adversaire")+" !");
+    SFX.join();vibe([40,40,90]);
+    enterSalon(code,false,"1v1",true);
+  }
+}
+function mmTick(){
+  if(!mm||mm.paired)return;
+  var t=nowMs();
+  Object.keys(mm.seekers).forEach(function(id){
+    if(t-mm.seekers[id].at>3500)delete mm.seekers[id];
+  });
+  var ids=Object.keys(mm.seekers).concat([myId]).sort();
+  if(ids.length<2){mm.pairWith=null;mm.pairSince=0;return}
+  var pair=ids.slice(0,2);
+  if(pair.indexOf(myId)<0){mm.pairWith=null;return}
+  var other=pair[0]===myId?pair[1]:pair[0];
+  if(mm.pairWith!==other){mm.pairWith=other;mm.pairSince=t}
+  var code=deriveCode(pair[0],pair[1]);
+  if(pair[0]===myId){
+    /* je suis l'hôte désigné */
+    mm.paired=true;
+    var oppName=(mm.seekers[other]||{}).name||"un adversaire";
+    relayPublish(MM_TOPIC,{t:"pair",code:code,name:myName()},other,true,false);
+    stopMatchmaking(false);
+    toast("Joueur trouvé : "+oppName+" !");
+    SFX.join();vibe([40,40,90]);
+    setTimeout(function(){enterSalon(code,true,"1v1",true)},450);
+  }else if(t-mm.pairSince>2800){
+    /* l'hôte n'a pas envoyé l'invitation : je rejoins le salon dérivé */
+    mm.paired=true;
+    stopMatchmaking(false);
+    enterSalon(code,false,"1v1",true);
+  }
+}
+function stopMatchmaking(goHome){
+  if(mm){
+    if(mm.timer)clearInterval(mm.timer);
+    if(mm.countTimer)clearInterval(mm.countTimer);
+    mm=null;
+    relayUnsubscribe(MM_TOPIC);
+  }
+  if(goHome)show("scr-home");
+}
+$("btnCancelMM").addEventListener("click",function(){
+  SFX.click();vibe(15);stopMatchmaking(true);
+});
+$("btnMMBot").addEventListener("click",function(){
+  SFX.click();vibe(15);stopMatchmaking(false);startBotMatch("1v1","normal");
+});
+
+/* ================================================================
+   MODES LOCAUX : Bot et même écran
+   ================================================================ */
+function startBotMatch(mode,difficulty){
+  leaveNet(false);stopMatchmaking(false);
+  var slots=makeSlots(mode,[
+    {id:myId,name:myName()},
+    {name:"Bot",bot:true},
+    {name:"Bot 2",bot:true},
+    {name:"Bot 3",bot:true}
+  ]);
+  newGame("bot",mode,slots,0,{authority:true,difficulty:difficulty});
+  show("scr-game");
+  setGameStatus((mode==="2v2"?"2v2":"1v1")+" • Bot "+DIFFS[difficulty].label,true);
+  $("controlsHint").textContent="Glisse ton doigt ou ta souris. Ta raquette bleue est en bas.";
+  startMatch();
+  SFX.select();vibe(25);
+}
+function startLocalMatch(){
+  leaveNet(false);stopMatchmaking(false);
+  var slots=makeSlots("1v1",[
+    {id:myId,name:myName()},
+    {name:"Joueur 2"}
+  ]);
+  newGame("local","1v1",slots,0,{authority:true});
+  show("scr-game");
+  setGameStatus("Même écran • Premier à 7",true);
+  $("controlsHint").textContent="Bleu en bas, rose en haut : un doigt chacun. Sur PC : ZQSD contre flèches.";
+  startMatch();
+  SFX.select();vibe(25);
+}
+
+/* ================================================================
+   NAVIGATION + CHOIX
+   ================================================================ */
+function setupSeg(id,attr,cb){
+  var box=$(id);
+  box.querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      box.querySelectorAll("button").forEach(function(x){x.classList.toggle("sel",x===b)});
+      SFX.click();vibe(15);
+      cb(b.getAttribute(attr));
+    });
+  });
+}
+var salonModeChoice="1v1",botModeChoice="1v1",botDiffChoice="normal";
+setupSeg("salonModeSeg","data-mode",function(v){salonModeChoice=v});
+setupSeg("botModeSeg","data-mode",function(v){botModeChoice=v});
+setupSeg("diffSeg","data-diff",function(v){botDiffChoice=v});
+
+$("btnMM").addEventListener("click",function(){SFX.select();vibe(20);startMatchmaking()});
+$("btnSalon").addEventListener("click",function(){SFX.click();vibe(15);show("scr-salon")});
+$("btnBot").addEventListener("click",function(){SFX.click();vibe(15);show("scr-bot")});
+$("btnLocal").addEventListener("click",function(){startLocalMatch()});
+$("btnStartBot").addEventListener("click",function(){startBotMatch(botModeChoice,botDiffChoice)});
+
+function salonError(msg){
+  var e=$("salonErr");e.textContent=msg;e.classList.add("on");
+  SFX.error();vibe([50,40,50]);
+}
+$("btnCreate").addEventListener("click",function(){
+  if(isOffline()){salonError("Sans connexion, impossible de créer un salon en ligne. Le Bot et le même écran marchent hors ligne.");return}
+  $("salonErr").classList.remove("on");
+  enterSalon(randomCode(),true,salonModeChoice,false);
+});
+$("btnJoin").addEventListener("click",function(){
+  var code=($("joinCode").value||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(code.length<4){salonError("Entre le code du salon (5 lettres ou chiffres).");return}
+  if(isOffline()){salonError("Sans connexion, impossible de rejoindre un salon en ligne.");return}
+  $("salonErr").classList.remove("on");
+  enterSalon(code,false,"1v1",false);
+});
+$("joinCode").addEventListener("keydown",function(e){
+  if(e.key==="Enter")$("btnJoin").click();
+});
+
+/* retour au premier plan : se signaler tout de suite */
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState!=="visible")return;
+  if(net&&net.topic){
+    relayPublish(net.topic,{t:"hb",name:myName()},"*",false,true);
+    if(!net.isHost&&net.mySlot<0)relayPublish(net.topic,{t:"hello",name:myName()},"*",false,false);
+    if(!net.isHost&&net.started)relayPublish(net.topic,{t:"need"},net.hostId||"*",true,false);
+    if(net.isHost&&!net.started)broadcastLobby();
+  }
+  if(currentScreen==="scr-game")fitCanvas();
+});
+window.addEventListener("offline",function(){
+  toast("Connexion perdue");
+  if(currentScreen==="scr-game"&&G&&G.kind==="online")setGameStatus("Sans connexion… reconnexion automatique",false);
+});
+window.addEventListener("online",function(){
+  toast("Connexion retrouvée");
+  relayEnsure();
+  if(net&&net.topic)relayPublish(net.topic,{t:"hb",name:myName()},"*",false,true);
+  loadBoard();
+});
+
+/* ---------- démarrage ---------- */
+syncToggles();
+renderBoard();
+loadBoard();
+(function invite(){
+  try{
+    var params=new URLSearchParams(window.location.search);
+    var code=(params.get("salon")||params.get("code")||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+    if(code.length>=4){
+      $("joinCode").value=code;
+      $("inviteBanner").hidden=false;
+      show("scr-salon");
+    }
+  }catch(e){}
+})();
+requestAnimationFrame(frame);
+
+/* accès test (simulation dans la console / audit) */
+window.AirHockey={
+  startBotMatch:startBotMatch,startLocalMatch:startLocalMatch,
+  stepGame:stepGame,startMatch:startMatch,
+  getGame:function(){return G},
+  getNet:function(){return net},
+  enterSalon:enterSalon,hostStartMatch:hostStartMatch,
+  requestRematch:requestRematch,leaveNet:leaveNet,startMatchmaking:startMatchmaking
+};
+</script>
+</body>
+</html>
