@@ -24,6 +24,8 @@
   --team0:#2f7bff; --team1:#ff4d6d;
   --safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
   --safe-t:max(env(safe-area-inset-top,0px),0px);
+  --safe-l:max(env(safe-area-inset-left,0px),0px);
+  --safe-r:max(env(safe-area-inset-right,0px),0px);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth}
@@ -35,7 +37,7 @@ body{
   padding-bottom:var(--safe-b);
   touch-action:manipulation;
 }
-body.game-lock{overflow:hidden;height:100dvh}
+body.game-lock{overflow:hidden;height:100dvh;padding:0}
 body::before{
   content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.4;
   background-image:radial-gradient(#8f7bd8 2.2px,transparent 2.6px);
@@ -49,7 +51,7 @@ body::before{
 .shape.triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}
 .shape.star{clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%)}
 .wrap{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:16px 16px calc(36px + var(--safe-b))}
-body.game-lock .wrap{max-width:760px;height:100%;padding:10px 12px calc(10px + var(--safe-b))}
+body.game-lock .wrap{max-width:none;width:100%;height:100dvh;padding:calc(6px + var(--safe-t)) calc(6px + var(--safe-r)) calc(6px + var(--safe-b)) calc(6px + var(--safe-l))}
 h1,h2,h3{font-family:"Bricolage Grotesque","Archivo",sans-serif;line-height:.95;margin:0}
 button{font:inherit;cursor:pointer;color:var(--ink)}
 button:focus-visible,input:focus-visible{outline:4px solid var(--purple);outline-offset:2px}
@@ -218,34 +220,43 @@ input.code-in{text-transform:uppercase;letter-spacing:.35em;text-align:center;fo
 
 /* ---------- jeu ---------- */
 #scr-game.on{display:flex;flex-direction:column;height:100%}
-.hud{display:flex;flex-direction:column;gap:8px}
-.hud-top{display:flex;align-items:center;gap:8px}
-.hud .back-btn{min-height:48px;padding:8px 14px;font-size:15px}
-.hud .game-status{flex:1;margin:0;justify-content:center}
+.hud{display:flex;align-items:center;gap:6px}
+.hud .back-btn{min-height:44px;padding:6px 13px;font-size:15px;box-shadow:3px 3px 0 var(--ink)}
 .score-pill{
-  display:flex;align-items:center;justify-content:center;gap:10px;
+  flex:1;max-width:680px;margin-inline:auto;display:flex;align-items:center;justify-content:center;gap:8px;
   background:var(--paper);border:3px solid var(--ink);border-radius:999px;
-  box-shadow:4px 4px 0 var(--ink);padding:5px 16px;min-height:52px;min-width:0;
+  box-shadow:3px 3px 0 var(--ink);padding:2px 12px;min-height:44px;min-width:0;
 }
 .score-pill .tn{font-weight:900;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .score-pill .tn.l{text-align:right}.score-pill .tn.r{text-align:left}
-.score-pill .sc{font-family:"Bricolage Grotesque",sans-serif;font-size:30px;line-height:1;min-width:30px;text-align:center}
+.score-pill .sc{font-family:"Bricolage Grotesque",sans-serif;font-size:27px;line-height:1;min-width:27px;text-align:center}
 .score-pill .sc.pop{animation:popbig .5s cubic-bezier(.2,1.4,.4,1) both}
 .score-pill .sep{font-family:"Bricolage Grotesque",sans-serif;font-size:20px;opacity:.5}
 .score-pill .dotc{flex:none;width:14px;height:14px;border-radius:50%;border:2.5px solid var(--ink)}
 .icon-btn{
-  flex:none;width:48px;height:48px;border-radius:50%;background:var(--paper);
+  flex:none;width:42px;height:42px;border-radius:50%;background:var(--paper);
   border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);
   display:flex;align-items:center;justify-content:center;transition:transform .12s,box-shadow .12s,opacity .2s;
 }
 .icon-btn svg{width:23px;height:23px}
 .icon-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .icon-btn.off{opacity:.45}
-.game-status{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:13.5px;margin:8px 0 6px;text-align:center}
+.game-status{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:800;font-size:12.5px;margin:0;text-align:center;flex:none;max-width:200px}
+#gameStatus{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){#gameStatus{display:none}.game-status{gap:0}}
+@media(max-width:430px){
+  #btnLeaveGame span{display:none}.hud .back-btn{padding:6px 10px}
+  .hud{gap:4px}
+  .score-pill{gap:4px;padding:2px 6px}
+  .score-pill .tn{font-size:13px}
+  .score-pill .sc{font-size:24px;min-width:20px}
+  .score-pill .sep{font-size:16px}
+  .score-pill .dotc{width:11px;height:11px}
+}
 .game-status .conn{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);background:var(--green)}
 .game-status .conn.bad{background:var(--red);animation:blinkdot .8s ease-in-out infinite}
-.field-zone{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
-.field-frame{position:relative;border:3.5px solid var(--ink);border-radius:26px;box-shadow:7px 7px 0 var(--ink);background:#eaf6ff;overflow:hidden}
+.field-zone{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;margin-top:6px}
+.field-frame{position:relative;border:3px solid var(--ink);border-radius:22px;box-shadow:4px 4px 0 var(--ink);background:#eaf6ff;overflow:hidden}
 canvas#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:none}
 .ovl{
   position:absolute;inset:0;display:none;align-items:center;justify-content:center;
@@ -255,7 +266,7 @@ canvas#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:n
 .ovl .big{font-family:"Bricolage Grotesque",sans-serif;font-size:clamp(54px,17vw,92px);line-height:.95;color:var(--ink);text-shadow:4px 4px 0 rgba(255,255,255,.85);animation:popbig .5s cubic-bezier(.2,1.4,.4,1) both}
 .ovl .sub{font-weight:900;font-size:clamp(17px,5vw,22px);background:var(--paper);border:3px solid var(--ink);border-radius:999px;padding:7px 18px;box-shadow:4px 4px 0 var(--ink);animation:fadeup .4s .08s both}
 .end-panel{
-  position:absolute;left:12px;right:12px;bottom:12px;z-index:4;
+  position:absolute;left:12px;right:12px;bottom:12px;z-index:4;max-width:540px;margin-inline:auto;
   background:var(--paper);border:3px solid var(--ink);border-radius:24px;
   box-shadow:6px 6px 0 var(--ink);padding:18px;text-align:center;
   display:none;animation:tilein .55s cubic-bezier(.2,1.4,.4,1) both;
@@ -266,7 +277,7 @@ canvas#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:n
 .end-panel .row{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
 .end-panel .big-btn{min-height:62px;font-size:18px}
 .rematch-status{font-weight:800;font-size:14px;margin-top:10px;min-height:20px}
-.controls-hint{font-weight:700;font-size:13px;text-align:center;opacity:.75;margin-top:8px}
+.controls-hint{font-weight:700;font-size:12.5px;text-align:center;opacity:.75;margin:5px 0 0}
 
 .toast{
   position:fixed;left:50%;bottom:calc(22px + var(--safe-b));transform:translate(-50%,90px);
@@ -283,7 +294,6 @@ canvas#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:n
   .tile{min-height:150px;flex-direction:column;align-items:flex-start}
   .tile .arrow{margin-left:0}
   .lb-list{grid-template-columns:1fr 1fr}
-  .score-pill .tn{max-width:180px}
 }
 @media(max-height:560px) and (orientation:landscape){
   .hero h1{font-size:44px}.badge{width:60px;height:60px}
@@ -438,7 +448,7 @@ canvas#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:n
       <div class="stack">
         <button class="big-btn pulse" id="btnStartBot" style="background:var(--green)"><svg class="ic"><use href="#i-play"/></svg>Lancer la partie</button>
       </div>
-      <p class="hint">Premier à 7 buts. Ta raquette est en bas, en bleu.</p>
+      <p class="hint">Premier à 7 buts. Ta raquette bleue est de ton côté du terrain.</p>
     </div>
   </section>
 
@@ -491,12 +501,7 @@ canvas#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:n
   <!-- ================= JEU ================= -->
   <section class="screen" id="scr-game">
     <div class="hud">
-      <div class="hud-top">
-        <button class="back-btn" id="btnLeaveGame"><svg class="ic"><use href="#i-back"/></svg><span>Quitter</span></button>
-        <div class="game-status"><span class="conn" id="connDot"></span><span id="gameStatus">Premier à 7</span></div>
-        <button class="icon-btn" id="gSound" aria-label="Son oui ou non"><svg class="ic"><use href="#i-sound"/></svg></button>
-        <button class="icon-btn" id="gVibe" aria-label="Vibrations oui ou non"><svg class="ic"><use href="#i-vibe"/></svg></button>
-      </div>
+      <button class="back-btn" id="btnLeaveGame" aria-label="Quitter la partie"><svg class="ic"><use href="#i-back"/></svg><span>Quitter</span></button>
       <div class="score-pill" aria-live="polite">
         <span class="dotc" id="hudDotL" style="background:var(--team0)"></span>
         <span class="tn l" id="hudNameL">Bleus</span>
@@ -506,6 +511,9 @@ canvas#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:n
         <span class="tn r" id="hudNameR">Roses</span>
         <span class="dotc" id="hudDotR" style="background:var(--team1)"></span>
       </div>
+      <div class="game-status"><span class="conn" id="connDot"></span><span id="gameStatus">Premier à 7</span></div>
+      <button class="icon-btn" id="gSound" aria-label="Son oui ou non"><svg class="ic"><use href="#i-sound"/></svg></button>
+      <button class="icon-btn" id="gVibe" aria-label="Vibrations oui ou non"><svg class="ic"><use href="#i-vibe"/></svg></button>
     </div>
     <div class="field-zone" id="fieldZone">
       <div class="field-frame" id="fieldFrame">
@@ -813,7 +821,7 @@ var RELAY_BROKERS=[
   "wss://test.mosquitto.org:8081/mqtt",
   "wss://mqtt.eclipseprojects.io:443/mqtt"
 ];
-var RELAY_BASE="airhockey1/";
+var RELAY_BASE="airhockey2/";
 var myId=randomId(14);
 var relayBrokers=[],relayChannels={},relaySeen={},relaySeenCount=0,relaySeenCleanAt=0,relayPending={},relayMsgSeq=0;
 var relayEncoder=(typeof TextEncoder!=="undefined")?new TextEncoder():null;
@@ -1031,16 +1039,19 @@ function relayUnsubscribe(topic){
 </script>
 <script>
 /* ================================================================
-   JEU — terrain logique 100 x 160, premier à 7.
+   JEU — terrain logique 100 x 185 (grand terrain qui remplit
+   l'écran : vertical sur téléphone, horizontal sur PC), premier à 7.
    L'autorité (hôte en ligne, sinon cet appareil) simule tout.
    ================================================================ */
-var FW=100,FH=160,GOAL_HALF=20.5,PUCK_R=3.1,WIN_SCORE=7;
+var FW=100,FH=185,GOAL_HALF=20.5,PUCK_R=4.5,WIN_SCORE=7;
+/* palet gros et lent : service doux, plafond bas, rebonds amortis */
+var PUCK_SERVE=38,PUCK_MAX=170,PUCK_STALL=44;
 var TEAM_COL=["#2f7bff","#ff4d6d"];
 var TEAM_NAME=["Bleus","Roses"];
 var DIFFS={
-  facile:{label:"Facile",speed:90,err:10,attack:0.3,reactT:0.3},
-  normal:{label:"Normal",speed:126,err:6,attack:0.65,reactT:0.19},
-  fort:{label:"Fort",speed:170,err:3,attack:0.95,reactT:0.11}
+  facile:{label:"Facile",speed:72,err:10,attack:0.3,reactT:0.3},
+  normal:{label:"Normal",speed:98,err:6,attack:0.65,reactT:0.19},
+  fort:{label:"Fort",speed:132,err:3,attack:0.95,reactT:0.11}
 };
 function paddleR(mode){return mode==="2v2"?4.7:5.4}
 function slotTeam(mode,i){return mode==="2v2"?(i%2):i}
@@ -1117,7 +1128,7 @@ function startMatch(){
   updateHud(true);updateOverlay(true);
 }
 function launchServe(){
-  var speed=62,ang=(Math.random()*0.7-0.35);
+  var speed=PUCK_SERVE,ang=(Math.random()*0.7-0.35);
   var dir=G.serveTo===0?1:-1; /* vers l'équipe qui a encaissé */
   G.puck.vx=Math.sin(ang)*speed;
   G.puck.vy=Math.cos(ang)*speed*dir;
@@ -1199,7 +1210,7 @@ function botThink(i,dt){
   pd.botErrT-=dt;
   if(pd.botErrT<=0){pd.botErrT=0.35;pd.botErrX=(Math.random()*2-1)*diff.err}
   var onMySide=team===0?puck.y>FH/2-6:puck.y<FH/2+6;
-  var comingToMe=team===0?puck.vy>12:puck.vy<-12;
+  var comingToMe=team===0?puck.vy>8:puck.vy<-8;
   var puckSpeed=Math.hypot(puck.vx,puck.vy);
   var target={x:home.x,y:home.y};
   pd.strike=false;
@@ -1220,8 +1231,8 @@ function botThink(i,dt){
       predX=PUCK_R+(m>span?2*span-m:m);
     }
     var deep=team===0?puck.y>FH-46:puck.y<46;
-    var canAttack=onMySide&&(!gardien||deep)&&puckSpeed<95+150*diff.attack&&Math.random()<0.98;
-    if(canAttack&&puckSpeed<240){
+    var canAttack=onMySide&&(!gardien||deep)&&puckSpeed<60+70*diff.attack&&Math.random()<0.98;
+    if(canAttack&&puckSpeed<140){
       /* viser un coin du but adverse, loin de la raquette d'en face */
       var oppGoalY=team===0?0:FH;
       var oppPaddles=G.paddles.filter(function(p,j){return G.slots[j].team!==team});
@@ -1288,7 +1299,7 @@ function stepGame(dt){
       pd.botThinkT-=dt;
       if(pd.botThinkT<=0){pd.botThinkT=diff.reactT;botThink(i,dt)}
     }
-    var maxSpeed=slot.bot?diff.speed*(pd.strike?1.45:1):345;
+    var maxSpeed=slot.bot?diff.speed*(pd.strike?1.25:1):255;
     var c=clampPaddleTarget(G.mode,slot.team,pd.tx,pd.ty);
     pd.tx=c.x;pd.ty=c.y;
     var dx=pd.tx-pd.x,dy=pd.ty-pd.y;
@@ -1309,7 +1320,7 @@ function stepGame(dt){
   var sdt=dt/sub;
   for(var s=0;s<sub;s++){
     puck.x+=puck.vx*sdt;puck.y+=puck.vy*sdt;
-    var fr=Math.exp(-0.07*sdt);
+    var fr=Math.exp(-0.28*sdt);
     puck.vx*=fr;puck.vy*=fr;
     /* poteaux des buts */
     var posts=[[50-GOAL_HALF,0],[50+GOAL_HALF,0],[50-GOAL_HALF,FH],[50+GOAL_HALF,FH]];
@@ -1321,24 +1332,24 @@ function stepGame(dt){
         puck.x=posts[pi][0]+nx*rr;puck.y=posts[pi][1]+ny*rr;
         var vn=puck.vx*nx+puck.vy*ny;
         if(vn<0){
-          puck.vx-=1.92*vn*nx;puck.vy-=1.92*vn*ny;
-          pushEvent("wall",clamp(-vn/200,0,1),-1);
+          puck.vx-=1.68*vn*nx;puck.vy-=1.68*vn*ny;
+          pushEvent("wall",clamp(-vn/140,0,1),-1);
         }
       }
     }
     /* murs latéraux : position toujours ramenée dans le terrain,
        même si une raquette a poussé le palet dehors */
-    if(puck.x<PUCK_R){puck.x=PUCK_R;if(puck.vx<0){pushEvent("wall",clamp(-puck.vx/220,0,1),-1);puck.vx=-puck.vx*0.92}}
-    if(puck.x>FW-PUCK_R){puck.x=FW-PUCK_R;if(puck.vx>0){pushEvent("wall",clamp(puck.vx/220,0,1),-1);puck.vx=-puck.vx*0.92}}
+    if(puck.x<PUCK_R){puck.x=PUCK_R;if(puck.vx<0){pushEvent("wall",clamp(-puck.vx/150,0,1),-1);puck.vx=-puck.vx*0.68}}
+    if(puck.x>FW-PUCK_R){puck.x=FW-PUCK_R;if(puck.vx>0){pushEvent("wall",clamp(puck.vx/150,0,1),-1);puck.vx=-puck.vx*0.68}}
     /* murs haut / bas, sauf l'ouverture du but */
     var inMouth=Math.abs(puck.x-50)<GOAL_HALF-0.4;
     if(puck.y<PUCK_R&&!inMouth){
       puck.y=PUCK_R;
-      if(puck.vy<0){pushEvent("wall",clamp(-puck.vy/220,0,1),-1);puck.vy=-puck.vy*0.92}
+      if(puck.vy<0){pushEvent("wall",clamp(-puck.vy/150,0,1),-1);puck.vy=-puck.vy*0.68}
     }
     if(puck.y>FH-PUCK_R&&!inMouth){
       puck.y=FH-PUCK_R;
-      if(puck.vy>0){pushEvent("wall",clamp(puck.vy/220,0,1),-1);puck.vy=-puck.vy*0.92}
+      if(puck.vy>0){pushEvent("wall",clamp(puck.vy/150,0,1),-1);puck.vy=-puck.vy*0.68}
     }
     /* buts */
     if(puck.y<-2.6){goalScored(0);return}
@@ -1355,15 +1366,15 @@ function stepGame(dt){
         var rvx=puck.vx-pd3.vx,rvy=puck.vy-pd3.vy;
         var rvn=rvx*nnx+rvy*nny;
         if(rvn<0){
-          puck.vx-=1.96*rvn*nnx;
-          puck.vy-=1.96*rvn*nny;
-          puck.vx+=pd3.vx*0.35;puck.vy+=pd3.vy*0.35;
+          puck.vx-=1.62*rvn*nnx;
+          puck.vy-=1.62*rvn*nny;
+          puck.vx+=pd3.vx*0.15;puck.vy+=pd3.vy*0.15;
           var sp=Math.hypot(puck.vx,puck.vy);
           var paddleSpeed=Math.hypot(pd3.vx,pd3.vy);
-          var minOut=Math.min(305,Math.max(52,paddleSpeed*1.35));
+          var minOut=Math.min(150,Math.max(26,paddleSpeed*0.72));
           if(sp>0.01&&sp<minOut){puck.vx*=minOut/sp;puck.vy*=minOut/sp;sp=minOut}
-          if(sp>315){puck.vx*=315/sp;puck.vy*=315/sp}
-          pushEvent("hit",clamp(-rvn/230,0.08,1),G.slots[i].team);
+          if(sp>PUCK_MAX){puck.vx*=PUCK_MAX/sp;puck.vy*=PUCK_MAX/sp}
+          pushEvent("hit",clamp(-rvn/150,0.08,1),G.slots[i].team);
         }
       }
     }
@@ -1390,7 +1401,7 @@ function stepGame(dt){
       G.stallT=0;G.stallAnchor=null;
       var ang=Math.atan2(FH/2-puck.y,50-puck.x)+(Math.random()*0.6-0.3);
       puck.x=clamp(puck.x,10,FW-10);puck.y=clamp(puck.y,12,FH-12);
-      puck.vx=Math.cos(ang)*72;puck.vy=Math.sin(ang)*72;
+      puck.vx=Math.cos(ang)*PUCK_STALL;puck.vy=Math.sin(ang)*PUCK_STALL;
       toast("Palet relancé !");
     }
   }
@@ -1569,19 +1580,41 @@ function stepParticles(dt){
 
 /* ---------- dessin du terrain ---------- */
 var cv=$("cv"),ctx=cv.getContext("2d");
-var viewW=320,viewH=512;
+var viewW=320,viewH=512,viewHorizontal=false;
+function updateControlsHint(){
+  if(!G)return;
+  var el=$("controlsHint");if(!el)return;
+  if(G.kind==="local"){
+    el.textContent=viewHorizontal
+      ?"Bleu à gauche, rose à droite : un doigt chacun. Sur PC : ZQSD contre flèches."
+      :"Bleu en bas, rose en haut : un doigt chacun. Sur PC : ZQSD contre flèches.";
+  }else if(G.kind==="bot"){
+    el.textContent=viewHorizontal
+      ?"Glisse ta souris ou ton doigt. Ta raquette bleue est à gauche."
+      :"Glisse ton doigt ou ta souris. Ta raquette bleue est en bas.";
+  }else{
+    el.textContent=viewHorizontal
+      ?"Glisse ta souris ou ton doigt. Ta raquette est à gauche, avec l'anneau doré."
+      :"Glisse ton doigt ou ta souris. Ta raquette est en bas, avec l'anneau doré.";
+  }
+}
 function fitCanvas(){
   var zone=$("fieldZone");
   if(!zone||currentScreen!=="scr-game")return;
-  var zw=zone.clientWidth,zh=zone.clientHeight;
+  /* -6 : la bordure du cadre, pour que rien ne déborde ni ne soit coupé */
+  var zw=zone.clientWidth-6,zh=zone.clientHeight-6;
   if(zw<40||zh<40)return;
-  var w=Math.min(zw,zh*FW/FH);
-  w=Math.max(220,Math.floor(w));
-  var h=Math.floor(w*FH/FW);
+  /* écran large (PC, téléphone couché) : terrain à l'horizontale,
+     ton but à gauche, pour remplir presque toute la largeur */
+  var horiz=zw>zh*1.02;
+  var w=horiz?Math.min(zw,zh*FH/FW):Math.min(zw,zh*FW/FH);
+  w=Math.floor(w);
+  var h=Math.floor(w*(horiz?FW/FH:FH/FW));
   var dpr=Math.min(window.devicePixelRatio||1,1.75);
-  viewW=w;viewH=h;
+  viewHorizontal=horiz;viewW=w;viewH=h;
   cv.style.width=w+"px";cv.style.height=h+"px";
   cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  updateControlsHint();
 }
 window.addEventListener("resize",fitCanvas);
 window.addEventListener("orientationchange",function(){setTimeout(fitCanvas,120)});
@@ -1599,8 +1632,13 @@ function roundRectPath(c,x,y,w,h,r){
 }
 function draw(){
   if(!G)return;
-  var scale=cv.width/FW;
-  ctx.setTransform(scale,0,0,scale,0,0);
+  var scale=viewHorizontal?cv.width/FH:cv.width/FW;
+  if(viewHorizontal){
+    /* vue pivotée : le bas du terrain (ton but) devient la gauche */
+    ctx.setTransform(0,scale,-scale,0,FH*scale,0);
+  }else{
+    ctx.setTransform(scale,0,0,scale,0,0);
+  }
   ctx.clearRect(0,0,FW,FH);
   if(G.shake>0){
     ctx.translate((Math.random()*2-1)*G.shake*1.1,(Math.random()*2-1)*G.shake*1.1);
@@ -1637,11 +1675,11 @@ function draw(){
   /* traînée du palet */
   var puckV=toView(disp.puck);
   G.trail.push({x:puckV.x,y:puckV.y});
-  if(G.trail.length>9)G.trail.shift();
+  if(G.trail.length>7)G.trail.shift();
   var puckSpeed=Math.hypot(disp.puck.vx||0,disp.puck.vy||0);
-  if(puckSpeed>55){
+  if(puckSpeed>40){
     G.trail.forEach(function(p,i){
-      ctx.globalAlpha=(i/G.trail.length)*0.20;
+      ctx.globalAlpha=(i/G.trail.length)*0.16;
       ctx.fillStyle="#241d3a";
       ctx.beginPath();ctx.arc(p.x,p.y,PUCK_R*(0.4+0.6*i/G.trail.length),0,Math.PI*2);ctx.fill();
     });
@@ -1655,13 +1693,13 @@ function draw(){
   });
   /* palet */
   ctx.fillStyle="rgba(36,29,58,.25)";
-  ctx.beginPath();ctx.ellipse(puckV.x+0.8,puckV.y+1.3,PUCK_R,PUCK_R*0.82,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(puckV.x+1,puckV.y+1.6,PUCK_R,PUCK_R*0.82,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle="#241d3a";
   ctx.beginPath();ctx.arc(puckV.x,puckV.y,PUCK_R,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle="#fffdf7";ctx.lineWidth=0.85;
-  ctx.beginPath();ctx.arc(puckV.x,puckV.y,PUCK_R-0.75,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle="#fffdf7";ctx.lineWidth=1.1;
+  ctx.beginPath();ctx.arc(puckV.x,puckV.y,PUCK_R-1.05,0,Math.PI*2);ctx.stroke();
   ctx.fillStyle="#ff4d6d";
-  ctx.beginPath();ctx.arc(puckV.x,puckV.y,1.05,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(puckV.x,puckV.y,1.5,0,Math.PI*2);ctx.fill();
   /* prénoms sous/au-dessus des raquettes */
   ctx.font="800 3.6px Archivo, sans-serif";
   ctx.textAlign="center";ctx.textBaseline="middle";
@@ -1672,12 +1710,16 @@ function draw(){
     if(slot.bot&&label.indexOf("Bot")!==0)label+=" (Bot)";
     var w=ctx.measureText(label).width+3.4;
     var ly=v.y>FH/2?v.y+paddleR(G.mode)+3.4:v.y-paddleR(G.mode)-3.4;
-    ly=clamp(ly,3.4,FH-3.4);
+    ly=viewHorizontal?clamp(ly,w/2+0.5,FH-w/2-0.5):clamp(ly,3.4,FH-3.4);
+    ctx.save();
+    ctx.translate(v.x,ly);
+    if(viewHorizontal)ctx.rotate(-Math.PI/2); /* prénom lisible à l'horizontale */
     ctx.fillStyle="rgba(255,253,247,.92)";
-    roundRectPath(ctx,v.x-w/2,ly-2.5,w,5,2.5);ctx.fill();
+    roundRectPath(ctx,-w/2,-2.5,w,5,2.5);ctx.fill();
     ctx.strokeStyle="rgba(36,29,58,.55)";ctx.lineWidth=0.45;ctx.stroke();
     ctx.fillStyle="#241d3a";
-    ctx.fillText(label,v.x,ly+0.15);
+    ctx.fillText(label,0,0.15);
+    ctx.restore();
   });
   /* confettis */
   G.particles.forEach(function(p){
@@ -1742,9 +1784,10 @@ function drawPaddle(x,y,slot,mine){
 var pointers={}; /* pointerId -> slot */
 function pointerLogical(e){
   var rect=cv.getBoundingClientRect();
-  var vx=(e.clientX-rect.left)/rect.width*FW;
-  var vy=(e.clientY-rect.top)/rect.height*FH;
-  return{vx:vx,vy:vy};
+  var fx=(e.clientX-rect.left)/rect.width;
+  var fy=(e.clientY-rect.top)/rect.height;
+  if(viewHorizontal)return{vx:fy*FW,vy:(1-fx)*FH};
+  return{vx:fx*FW,vy:fy*FH};
 }
 function setPaddleFromPointer(slotIdx,e){
   if(!G||!G.paddles[slotIdx])return;
@@ -1810,7 +1853,8 @@ function applyKeyboard(dt){
     if(keysDown[up])dy-=speed;
     if(keysDown[down])dy+=speed;
     if(dx||dy){
-      /* en vue inversée, les flèches suivent l'écran */
+      /* les touches suivent l'écran, même terrain pivoté ou vue inversée */
+      if(viewHorizontal){var tmp=dx;dx=dy;dy=-tmp}
       if(isFlipped()&&G.kind!=="local"){dx=-dx;dy=-dy}
       var c=clampPaddleTarget(G.mode,G.slots[slot].team,pd.tx+dx,pd.ty+dy);
       pd.tx=c.x;pd.ty=c.y;
@@ -1843,6 +1887,7 @@ function frame(){
     }
     if(guard>=8)G.acc=0;
     if(G.kind==="online")hostNetTick(t);
+    if(G.phase==="play"&&$("ovl").classList.contains("on")&&t>=G.ovlGoUntil)updateOverlay(true);
   }else{
     guestPredictOwn(dt);
     guestNetTick(t);
@@ -2135,7 +2180,7 @@ function hostStartMatch(){
   G.epoch=net.epoch;G.hostId=myId;
   show("scr-game");
   setGameStatus(onlineStatusText(),true);
-  $("controlsHint").textContent="Glisse ton doigt ou ta souris. Ta raquette est en bas, avec l'anneau doré.";
+  updateControlsHint();
   startMatch();
   sendStartTo("*");
   SFX.select();vibe(30);
@@ -2165,7 +2210,7 @@ function guestStartMatch(msg){
   G.epoch=net.epoch;G.hostId=net.hostId;
   show("scr-game");
   setGameStatus(onlineStatusText(),true);
-  $("controlsHint").textContent="Glisse ton doigt ou ta souris. Ta raquette est en bas, avec l'anneau doré.";
+  updateControlsHint();
   startMatch();
   SFX.select();vibe(30);
 }
@@ -2525,7 +2570,7 @@ function startBotMatch(mode,difficulty){
   newGame("bot",mode,slots,0,{authority:true,difficulty:difficulty});
   show("scr-game");
   setGameStatus((mode==="2v2"?"2v2":"1v1")+" • Bot "+DIFFS[difficulty].label,true);
-  $("controlsHint").textContent="Glisse ton doigt ou ta souris. Ta raquette bleue est en bas.";
+  updateControlsHint();
   startMatch();
   SFX.select();vibe(25);
 }
@@ -2538,7 +2583,7 @@ function startLocalMatch(){
   newGame("local","1v1",slots,0,{authority:true});
   show("scr-game");
   setGameStatus("Même écran • Premier à 7",true);
-  $("controlsHint").textContent="Bleu en bas, rose en haut : un doigt chacun. Sur PC : ZQSD contre flèches.";
+  updateControlsHint();
   startMatch();
   SFX.select();vibe(25);
 }
