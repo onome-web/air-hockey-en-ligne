@@ -13,10 +13,26 @@
 <title>Air Hockey en ligne</title>
 <meta name="description" content="Air hockey en ligne : 1 contre 1, 2 contre 2 avec salon par code, matchmaking, Bot ou 2 joueurs sur le même écran. Téléphone contre PC. Premier à 7.">
 <script>
-/* Détection immédiate d'un appareil faible, avant le premier affichage :
-   mouvement réduit, économie de données, peu de mémoire ou peu de cœurs.
-   Sinon, animations complètes. Aucun bouton : c'est automatique, et la
-   fluidité réelle est aussi mesurée ensuite dans le script principal. */
+/* Détection immédiate, avant le premier affichage. Trois niveaux, aucun bouton :
+   - téléphone (ou tablette tactile, ou fenêtre étroite type téléphone) :
+     pas de grosses animations, juste les retours courts, jeu fluide ;
+   - PC faible (mouvement réduit, économie de données, peu de mémoire ou
+     de cœurs) : mode réduit automatique ;
+   - PC puissant : animations max.
+   La fluidité réelle est aussi mesurée ensuite dans le script principal. */
+window.__isPhoneForAnim=function(){
+  try{
+    var ua=navigator.userAgent||"";
+    if(navigator.userAgentData&&navigator.userAgentData.mobile)return true;
+    if(/iPhone|iPod|Windows Phone/i.test(ua))return true;
+    if(/Android/i.test(ua)&&/Mobile/i.test(ua))return true;
+    /* tactile sans souris : téléphone ou tablette, pas un PC */
+    if(window.matchMedia&&matchMedia("(pointer: coarse)").matches&&matchMedia("(hover: none)").matches)return true;
+    /* fenêtre étroite type téléphone ; un PC qui ré-élargit retrouve le max */
+    if(window.innerWidth&&window.innerWidth<=700)return true;
+  }catch(e){}
+  return false;
+};
 (function(){
   var weak=false;
   try{
@@ -30,6 +46,7 @@
   }catch(e){}
   window.__perfWeakStatic=weak;
   if(weak)document.documentElement.classList.add("perf-reduced");
+  if(window.__isPhoneForAnim())document.documentElement.classList.add("perf-phone");
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -59,7 +76,7 @@ body{
 }
 body.game-lock{overflow:hidden;height:100dvh;padding:0}
 body::before{
-  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.4;
+  content:"";position:fixed;inset:-36px;pointer-events:none;z-index:0;opacity:.4;
   background-image:radial-gradient(#8f7bd8 2.2px,transparent 2.6px);
   background-size:34px 34px;
 }
@@ -478,50 +495,45 @@ body.game-lock{overscroll-behavior:none}
 
 
 /* ================================================================
-   ANIMATIONS RENFORCÉES — appareil puissant seulement.
-   Tout ce bloc est sous html:not(.perf-reduced) : dès que l'appareil
-   est détecté faible, on retombe sur le mode réduit automatique.
+   ANIMATIONS MAX — PC puissant seulement.
+   Tout ce bloc est sous html:not(.perf-reduced):not(.perf-phone) :
+   sur téléphone on ne l'applique jamais (trop dur), et sur PC faible
+   on retombe sur le mode réduit automatique.
    Aucun bouton, aucun emoji. Pendant la partie, le fond se calme
    pour ne pas distraire ; les effets vivent dans le terrain.
    ================================================================ */
-@keyframes bgShift{0%{background-position:0% 0%}50%{background-position:100% 100%}100%{background-position:0% 0%}}
-@keyframes dotsDrift{from{background-position:0 0}to{background-position:68px 102px}}
+@keyframes dotsDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(34px,34px,0)}}
 @keyframes layerDrift{0%{transform:translate3d(-2%,-1%,0) scale(1)}50%{transform:translate3d(2%,2%,0) scale(1.06)}100%{transform:translate3d(-2%,-1%,0) scale(1)}}
 @keyframes shapePulse{0%,100%{scale:.82}50%{scale:1.18}}
-@keyframes heroWave{0%,100%{transform:translateY(0) rotate(-4deg) scale(1)}30%{transform:translateY(-14px) rotate(4deg) scale(1.09)}55%{transform:translateY(2px) rotate(-2deg) scale(.98)}75%{transform:translateY(-7px) rotate(3deg) scale(1.04)}}
-@keyframes badgeSquash{0%,100%{transform:translateY(0) rotate(-5deg) scale(1,1)}35%{transform:translateY(-15px) rotate(5deg) scale(.96,1.05)}55%{transform:translateY(3px) rotate(-3deg) scale(1.09,.9)}72%{transform:translateY(-6px) rotate(2deg) scale(.98,1.03)}}
-@keyframes badgeRing{0%{transform:scale(.92);opacity:.85}100%{transform:scale(1.55);opacity:0}}
+@keyframes heroWave{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}30%{transform:translateY(-10px) rotate(3deg) scale(1.05)}55%{transform:translateY(2px) rotate(-2deg) scale(.99)}75%{transform:translateY(-5px) rotate(2deg) scale(1.02)}}
+@keyframes badgeSquash{0%,100%{transform:translateY(0) rotate(-4deg) scale(1,1)}35%{transform:translateY(-11px) rotate(4deg) scale(.97,1.04)}55%{transform:translateY(2px) rotate(-2deg) scale(1.06,.93)}72%{transform:translateY(-4px) rotate(2deg) scale(.99,1.02)}}
+@keyframes badgeRing{0%{transform:scale(.94);opacity:.7}100%{transform:scale(1.34);opacity:0}}
 @keyframes badgeSpin{from{rotate:0deg}to{rotate:360deg}}
 @keyframes bobY{0%,100%{translate:0 0}50%{translate:0 -7px}}
-@keyframes bobYBig{0%,100%{translate:0 0;rotate:-1.2deg}50%{translate:0 -10px;rotate:1.2deg}}
 @keyframes shineSweep{0%{transform:translateX(-130%) skewX(-18deg)}55%,100%{transform:translateX(240%) skewX(-18deg)}}
 @keyframes iconFloat{0%,100%{translate:0 0;rotate:-4deg}50%{translate:0 -6px;rotate:4deg}}
 @keyframes arrowGo{0%,100%{translate:0 0;scale:1}50%{translate:8px 0;scale:1.18}}
 @keyframes btnBounce{0%,100%{scale:1}50%{scale:1.035}}
-@keyframes ringPulse{0%{box-shadow:6px 6px 0 var(--ink),0 0 0 0 rgba(109,40,217,.45)}100%{box-shadow:6px 6px 0 var(--ink),0 0 0 18px rgba(109,40,217,0)}}
+@keyframes ringPulse{0%{box-shadow:6px 6px 0 var(--ink),0 0 0 0 rgba(109,40,217,.38)}100%{box-shadow:6px 6px 0 var(--ink),0 0 0 10px rgba(109,40,217,0)}}
 @keyframes trophyDance{0%,100%{rotate:-7deg;scale:1}50%{rotate:7deg;scale:1.13}}
 @keyframes rankPop{0%,100%{scale:1}50%{scale:1.16}}
-@keyframes codeDance{0%,100%{transform:rotate(-1.6deg) scale(1)}50%{transform:rotate(1.6deg) scale(1.06)}}
 @keyframes slotIn{0%{opacity:0;transform:translateX(-26px) scale(.92)}60%{opacity:1;transform:translateX(5px) scale(1.02)}100%{opacity:1;transform:none}}
 @keyframes dotPulse{0%,100%{scale:1}50%{scale:1.45}}
-@keyframes scoreShine{0%{background-position:-120% 0}100%{background-position:220% 0}}
 @keyframes ovlMega{0%{transform:scale(.25) rotate(-11deg);opacity:0}45%{transform:scale(1.32) rotate(3deg);opacity:1}65%{transform:scale(.94) rotate(-2deg)}82%{transform:scale(1.1) rotate(1deg)}100%{transform:scale(1) rotate(0);opacity:1}}
-@keyframes ovlWobble{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
 @keyframes subBounce{0%{opacity:0;transform:translateY(30px) scale(.7)}60%{opacity:1;transform:translateY(-7px) scale(1.08)}100%{opacity:1;transform:none}}
 @keyframes endDance{0%,100%{rotate:-2deg;scale:1}50%{rotate:2deg;scale:1.07}}
-@keyframes frameGoal{0%{scale:1}35%{scale:1.022}65%{scale:.992}100%{scale:1}}
+@keyframes frameGoal{0%{box-shadow:4px 4px 0 var(--ink),0 0 0 0 rgba(255,209,102,.65)}45%{box-shadow:4px 4px 0 var(--ink),0 0 0 7px rgba(255,209,102,.45)}100%{box-shadow:4px 4px 0 var(--ink),0 0 0 0 rgba(255,209,102,0)}}
 @keyframes toastPop{0%{transform:translate(-50%,90px) scale(.8)}60%{transform:translate(-50%,-8px) scale(1.06)}100%{transform:translate(-50%,0) scale(1)}}
 @keyframes spinRing{from{rotate:0deg}to{rotate:360deg}}
 @keyframes wiggleSoft{0%,100%{rotate:0deg}25%{rotate:-6deg}75%{rotate:6deg}}
 
-html:not(.perf-reduced) body{
-  background-size:220% 220%;
-  animation:bgShift 16s ease-in-out infinite;
-}
-html:not(.perf-reduced) body::before{animation:dotsDrift 9s linear infinite;opacity:.5}
+/* fond dégradé fixe : animer son background-position repeignait tout
+   l'écran à chaque image (clignotements + rame). Les points, eux,
+   dérivent en transform, sans repaint. */
+html:not(.perf-reduced):not(.perf-phone) body::before{animation:dotsDrift 7s linear infinite;opacity:.5}
 /* couches géométriques pastel qui dérivent lentement derrière tout */
-html:not(.perf-reduced) body::after{
-  content:"";position:fixed;inset:-12%;pointer-events:none;z-index:0;opacity:.55;
+html:not(.perf-reduced):not(.perf-phone) body::after{
+  content:"";position:fixed;inset:-12%;pointer-events:none;z-index:0;opacity:.38;will-change:transform;
   background:
     radial-gradient(circle at 12% 18%,rgba(255,209,102,.75) 0 74px,transparent 76px),
     radial-gradient(circle at 88% 12%,rgba(255,143,171,.65) 0 58px,transparent 60px),
@@ -530,107 +542,138 @@ html:not(.perf-reduced) body::after{
     radial-gradient(circle at 55% 55%,rgba(205,180,255,.5) 0 120px,transparent 122px);
   animation:layerDrift 18s ease-in-out infinite;
 }
-html:not(.perf-reduced) .shape{animation:floaty 7s ease-in-out infinite alternate,shapePulse 3.4s ease-in-out infinite}
-html:not(.perf-reduced) .shape.star,html:not(.perf-reduced) .shape.triangle{animation:floaty 6s ease-in-out infinite alternate,shapePulse 2.6s ease-in-out infinite,spinRing 14s linear infinite}
+html:not(.perf-reduced):not(.perf-phone) .shape{opacity:.55;animation:floaty 7s ease-in-out infinite alternate,shapePulse 3.4s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .shape.star,html:not(.perf-reduced):not(.perf-phone) .shape.triangle{animation:floaty 6s ease-in-out infinite alternate,shapePulse 2.6s ease-in-out infinite,spinRing 14s linear infinite}
 /* pendant la partie : fond calme, on regarde le palet */
-html:not(.perf-reduced) body.game-lock::after{opacity:.22;animation-play-state:paused}
-html:not(.perf-reduced) body.game-lock .shape{opacity:.28}
-html:not(.perf-reduced) body.game-lock::before{animation-play-state:paused}
+html:not(.perf-reduced):not(.perf-phone) body.game-lock::after{opacity:.22;animation-play-state:paused}
+html:not(.perf-reduced):not(.perf-phone) body.game-lock .shape{opacity:.18;animation-play-state:paused}
+html:not(.perf-reduced):not(.perf-phone) body.game-lock::before{animation-play-state:paused}
 
 /* titre vivant */
-html:not(.perf-reduced) .badge{position:relative;animation:badgeSquash 2.1s ease-in-out infinite}
-html:not(.perf-reduced) .badge::after{
+html:not(.perf-reduced):not(.perf-phone) .badge{position:relative;animation:badgeSquash 2.1s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .badge::after{
   content:"";position:absolute;inset:-4px;border-radius:50%;
   border:4px solid var(--pink);pointer-events:none;
   animation:badgeRing 1.7s ease-out infinite;
 }
-html:not(.perf-reduced) .badge svg{animation:badgeSpin 9s linear infinite}
-html:not(.perf-reduced) .hero h1 .ltr{animation:heroWave 1.65s ease-in-out infinite;animation-delay:calc(var(--i)*.085s)}
-html:not(.perf-reduced) .hero h1 .c0{text-shadow:3px 3px 0 rgba(123,223,242,.85)}
-html:not(.perf-reduced) .hero h1 .c1{text-shadow:3px 3px 0 rgba(255,194,209,.9)}
-html:not(.perf-reduced) .chip{animation:bobY 2.4s ease-in-out infinite}
-html:not(.perf-reduced) .chip:nth-child(2){animation-delay:.35s}
-html:not(.perf-reduced) .chip:nth-child(3){animation-delay:.7s}
-html:not(.perf-reduced) .chip .dot{animation:dotPulse 1.5s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .badge svg{animation:badgeSpin 9s linear infinite}
+html:not(.perf-reduced):not(.perf-phone) .hero h1 .ltr{animation:heroWave 1.65s ease-in-out infinite;animation-delay:calc(var(--i)*.085s)}
+html:not(.perf-reduced):not(.perf-phone) .hero h1 .c0{text-shadow:3px 3px 0 rgba(123,223,242,.85)}
+html:not(.perf-reduced):not(.perf-phone) .hero h1 .c1{text-shadow:3px 3px 0 rgba(255,194,209,.9)}
+html:not(.perf-reduced):not(.perf-phone) .chip{animation:bobY 2.4s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .chip:nth-child(2){animation-delay:.35s}
+html:not(.perf-reduced):not(.perf-phone) .chip:nth-child(3){animation-delay:.7s}
+html:not(.perf-reduced):not(.perf-phone) .chip .dot{animation:dotPulse 1.5s ease-in-out infinite}
 
 /* cases inclinées, reflet qui passe, icônes qui flottent */
-html:not(.perf-reduced) .tile{rotate:-.7deg;transition:rotate .18s,scale .18s,transform .12s,box-shadow .12s}
-html:not(.perf-reduced) .tile:nth-child(even){rotate:.7deg}
-html:not(.perf-reduced) .tile::after{
+html:not(.perf-reduced):not(.perf-phone) .tile{rotate:-.7deg;transition:rotate .18s,scale .18s,transform .12s,box-shadow .12s}
+html:not(.perf-reduced):not(.perf-phone) .tile:nth-child(even){rotate:.7deg}
+html:not(.perf-reduced):not(.perf-phone) .tile::after{
   content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:42%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.32),transparent);
   transform:translateX(-130%) skewX(-18deg);pointer-events:none;
-  animation:shineSweep 3.8s ease-in-out infinite;animation-delay:calc(var(--d,0s) + .8s);
+  animation:shineSweep 5.6s ease-in-out infinite;animation-delay:calc(var(--d,0s) + .8s);
 }
-html:not(.perf-reduced) .tile .ico{animation:iconFloat 2.6s ease-in-out infinite;animation-delay:var(--d,0s)}
-html:not(.perf-reduced) .tile .arrow{animation:arrowGo 1.05s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .tile .ico{animation:iconFloat 2.6s ease-in-out infinite;animation-delay:var(--d,0s)}
+html:not(.perf-reduced):not(.perf-phone) .tile .arrow{animation:arrowGo 1.05s ease-in-out infinite}
 @media(hover:hover){
-  html:not(.perf-reduced) .tile:hover{rotate:0deg;scale:1.025}
-  html:not(.perf-reduced) .tile:hover .ico{animation:wiggle .55s ease-in-out}
-  html:not(.perf-reduced) .card:hover{translate:0 -3px}
-  html:not(.perf-reduced) .how .step:hover{rotate:0deg;scale:1.04}
+  html:not(.perf-reduced):not(.perf-phone) .tile:hover{rotate:0deg;scale:1.025}
+  html:not(.perf-reduced):not(.perf-phone) .tile:hover .ico{animation:wiggle .55s ease-in-out}
+  html:not(.perf-reduced):not(.perf-phone) .how .step:hover{rotate:0deg;scale:1.04}
 }
-html:not(.perf-reduced) .tile:active{scale:.97}
-html:not(.perf-reduced) .card{transition:translate .2s}
-html:not(.perf-reduced) .how .step{rotate:-1deg;transition:rotate .18s,scale .18s}
-html:not(.perf-reduced) .how .step:nth-child(2){rotate:1deg}
-html:not(.perf-reduced) .how .step .n{animation:bobY 2.2s ease-in-out infinite}
-html:not(.perf-reduced) .how .step:nth-child(2) .n{animation-delay:.3s}
-html:not(.perf-reduced) .how .step:nth-child(3) .n{animation-delay:.6s}
+html:not(.perf-reduced):not(.perf-phone) .tile:active{scale:.97}
+html:not(.perf-reduced):not(.perf-phone) .how .step{rotate:-1deg;transition:rotate .18s,scale .18s}
+html:not(.perf-reduced):not(.perf-phone) .how .step:nth-child(2){rotate:1deg}
+html:not(.perf-reduced):not(.perf-phone) .how .step .n{animation:bobY 2.2s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .how .step:nth-child(2) .n{animation-delay:.3s}
+html:not(.perf-reduced):not(.perf-phone) .how .step:nth-child(3) .n{animation-delay:.6s}
 
 /* boutons rebondissants */
-html:not(.perf-reduced) .big-btn{position:relative;overflow:hidden}
-html:not(.perf-reduced) .big-btn::after{
+html:not(.perf-reduced):not(.perf-phone) .big-btn{position:relative;overflow:hidden}
+html:not(.perf-reduced):not(.perf-phone) .big-btn::after{
   content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:38%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);
   transform:translateX(-140%) skewX(-18deg);pointer-events:none;
-  animation:shineSweep 3.2s ease-in-out infinite;
+  animation:shineSweep 4.6s ease-in-out infinite;
 }
-html:not(.perf-reduced) .big-btn.pulse{animation:ringPulse 1.35s ease-out infinite}
-html:not(.perf-reduced) .big-btn svg{animation:iconFloat 2.2s ease-in-out infinite}
-html:not(.perf-reduced) .toggle svg{animation:wiggleSoft 2.6s ease-in-out infinite}
-html:not(.perf-reduced) .toggle .state{animation:rankPop 1.8s ease-in-out infinite}
-html:not(.perf-reduced) .back-btn svg{animation:arrowGo 1.6s ease-in-out infinite reverse}
-html:not(.perf-reduced) .seg button.sel{box-shadow:2px 2px 0 var(--ink),0 0 0 4px rgba(255,209,102,.55)}
-html:not(.perf-reduced) input.txt:focus{scale:1.015}
-html:not(.perf-reduced) input.txt{transition:scale .18s,box-shadow .18s,border-color .18s}
+html:not(.perf-reduced):not(.perf-phone) .big-btn.pulse{animation:ringPulse 1.35s ease-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .big-btn svg{animation:iconFloat 2.2s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .toggle svg{animation:wiggleSoft 2.6s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .seg button.sel{box-shadow:2px 2px 0 var(--ink),0 0 0 4px rgba(255,209,102,.55)}
+html:not(.perf-reduced):not(.perf-phone) input.txt{transition:box-shadow .18s,border-color .18s}
 
 /* classement vivant */
-html:not(.perf-reduced) .lb-head .ico{animation:trophyDance 2s ease-in-out infinite}
-html:not(.perf-reduced) .lb-row{animation:slotIn .55s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i)*.07s)}
-html:not(.perf-reduced) .lb-row:first-child .lb-rank{animation:rankPop 1.4s ease-in-out infinite}
-html:not(.perf-reduced) .lb-refresh svg{animation:spinRing 3.2s linear infinite}
+html:not(.perf-reduced):not(.perf-phone) .lb-head .ico{animation:trophyDance 2s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .lb-row{animation:slotIn .4s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i)*.035s)}
+html:not(.perf-reduced):not(.perf-phone) .lb-row:first-child .lb-rank{animation:rankPop 1.4s ease-in-out infinite}
 
 /* salon / attente */
-html:not(.perf-reduced) .code-big{animation:codeDance 2.3s ease-in-out infinite}
-html:not(.perf-reduced) .team-col{rotate:-.8deg}
-html:not(.perf-reduced) .team-col.t1{rotate:.8deg}
-html:not(.perf-reduced) .slot{animation:slotIn .5s cubic-bezier(.2,1.4,.4,1) both}
-html:not(.perf-reduced) .slot .av{animation:bobY 2.4s ease-in-out infinite}
-html:not(.perf-reduced) .wait-anim .ring{animation:spinSlow .8s linear infinite}
-html:not(.perf-reduced) .mm-count{animation:btnBounce .9s ease-in-out infinite;display:inline-block}
-html:not(.perf-reduced) .invite-banner{animation:tilein .55s cubic-bezier(.2,1.4,.4,1) both,bobYBig 2.6s ease-in-out .6s infinite}
+html:not(.perf-reduced):not(.perf-phone) .team-col{rotate:-.8deg}
+html:not(.perf-reduced):not(.perf-phone) .team-col.t1{rotate:.8deg}
+html:not(.perf-reduced):not(.perf-phone) .slot{animation:slotIn .4s cubic-bezier(.2,1.4,.4,1) both}
+html:not(.perf-reduced):not(.perf-phone) .wait-anim .ring{animation:spinSlow 1s linear infinite}
+html:not(.perf-reduced):not(.perf-phone) .mm-count{animation:btnBounce .9s ease-in-out infinite;display:inline-block}
+html:not(.perf-reduced):not(.perf-phone) .invite-banner{animation:tilein .45s cubic-bezier(.2,1.4,.4,1) both}
 
 /* jeu : HUD et messages, sans distraire pendant l'action */
-html:not(.perf-reduced) .score-pill{
-  background:linear-gradient(100deg,var(--paper) 35%,#ffe9f2 50%,var(--paper) 65%);
-  background-size:220% 100%;animation:scoreShine 4.5s linear infinite;
+html:not(.perf-reduced):not(.perf-phone) .score-pill{
+  background:linear-gradient(100deg,var(--paper) 35%,#ffe9f2 65%,var(--paper) 100%);
 }
-html:not(.perf-reduced) .score-pill .dotc{animation:dotPulse 1.7s ease-in-out infinite}
-html:not(.perf-reduced) .score-pill .sc.pop{animation:ovlMega .65s cubic-bezier(.2,1.4,.4,1) both}
-html:not(.perf-reduced) .icon-btn svg{animation:wiggleSoft 3s ease-in-out infinite}
-html:not(.perf-reduced) .field-frame.goal-flash{animation:frameGoal .55s cubic-bezier(.2,1.4,.4,1)}
-html:not(.perf-reduced) .ovl .big{animation:ovlMega .62s cubic-bezier(.2,1.4,.4,1) both,ovlWobble 1.1s ease-in-out .62s infinite;text-shadow:4px 4px 0 rgba(255,255,255,.9),8px 8px 0 rgba(255,209,102,.65)}
-html:not(.perf-reduced) .ovl .sub{animation:subBounce .55s cubic-bezier(.2,1.4,.4,1) both}
-html:not(.perf-reduced) .end-panel h2{animation:endDance 1.7s ease-in-out infinite;display:inline-block}
-html:not(.perf-reduced) .end-panel .big-btn{animation:ringPulse 1.6s ease-out infinite}
-html:not(.perf-reduced) .end-panel .big-btn:last-child{animation-delay:.4s}
-html:not(.perf-reduced) .toast.on{animation:toastPop .5s cubic-bezier(.2,1.4,.4,1) both}
+html:not(.perf-reduced):not(.perf-phone) .score-pill .dotc{animation:dotPulse 1.7s ease-in-out infinite}
+html:not(.perf-reduced):not(.perf-phone) .score-pill .sc.pop{animation:popbig .5s cubic-bezier(.2,1.4,.4,1) both}
+html:not(.perf-reduced):not(.perf-phone) .field-frame.goal-flash{animation:frameGoal .55s cubic-bezier(.2,1.4,.4,1)}
+html:not(.perf-reduced):not(.perf-phone) .ovl .big{animation:ovlMega .55s cubic-bezier(.2,1.4,.4,1) both;text-shadow:4px 4px 0 rgba(255,255,255,.9),8px 8px 0 rgba(255,209,102,.65)}
+html:not(.perf-reduced):not(.perf-phone) .ovl .sub{animation:subBounce .55s cubic-bezier(.2,1.4,.4,1) both}
+html:not(.perf-reduced):not(.perf-phone) .end-panel h2{animation:endDance 1.7s ease-in-out infinite;display:inline-block}
+html:not(.perf-reduced):not(.perf-phone) .toast.on{animation:toastPop .5s cubic-bezier(.2,1.4,.4,1) both}
+/* entrées raccourcies même en max : les modes sont visibles et
+   cliquables tout de suite, pas après une longue cascade */
+html:not(.perf-reduced):not(.perf-phone) .screen.on{animation-duration:.35s}
+html:not(.perf-reduced):not(.perf-phone) .card,html:not(.perf-reduced):not(.perf-phone) .tile,
+html:not(.perf-reduced):not(.perf-phone) .how .step,html:not(.perf-reduced):not(.perf-phone) .code-box,
+html:not(.perf-reduced):not(.perf-phone) .team-col,html:not(.perf-reduced):not(.perf-phone) .end-panel{
+  animation-duration:.45s;animation-delay:calc(var(--d,0s)*.45);
+}
 
-/* ---------- mode réduit automatique (appareil faible seulement) ----------
+/* ---------- téléphone : grosses animations coupées, jeu fluide ----------
+   Pas de boucles infinies, pas de formes animées, pas de reflets qui
+   balaient, pas de fond qui dérive. On garde seulement les retours
+   courts nécessaires : entrée d'écran rapide, appui sur les boutons,
+   score qui pop, message de but, attente qui tourne, toast. */
+html.perf-phone{scroll-behavior:auto}
+html.perf-phone body::before{opacity:.25;animation:none}
+html.perf-phone #shapes .shape{animation:none;opacity:.32}
+html.perf-phone #shapes .shape:nth-child(n+9){display:none}
+html.perf-phone body.game-lock #shapes{display:none}
+html.perf-phone body.game-lock::before{opacity:.16}
+/* boucles infinies de base : coupées sur téléphone */
+html.perf-phone .badge,
+html.perf-phone .hero h1 .ltr,
+html.perf-phone .tile .arrow,
+html.perf-phone .big-btn.pulse,
+html.perf-phone .slot .pulse-dot{animation:none}
+/* entrées courtes et rapides, sans longue cascade */
+html.perf-phone .screen.on{animation-duration:.28s}
+html.perf-phone .card,html.perf-phone .tile,html.perf-phone .how .step,
+html.perf-phone .code-box,html.perf-phone .team-col,
+html.perf-phone .invite-banner,html.perf-phone .end-panel{
+  animation-duration:.32s;animation-delay:calc(var(--d,0s)*.3);
+}
+html.perf-phone .hero p,html.perf-phone .chips{animation-duration:.35s;animation-delay:.05s}
+html.perf-phone .lb-row{animation-duration:.3s;animation-delay:calc(var(--i)*.03s)}
+html.perf-phone .slot{animation:none}
+/* retours courts gardés : score, but, cadre, attente */
+html.perf-phone .score-pill .sc.pop{animation-duration:.38s}
+html.perf-phone .ovl .big{animation-duration:.38s}
+html.perf-phone .ovl .sub{animation-duration:.3s}
+html.perf-phone .field-frame.goal-flash{animation:frameGoal .4s cubic-bezier(.2,1.4,.4,1)}
+html.perf-phone .wait-anim .ring{animation-duration:1.3s}
+html.perf-phone .wait-anim .ring svg{animation-duration:1.3s}
+
+/* ---------- mode réduit automatique (PC faible / appareil très faible) ----------
    Posé par la détection : mémoire, cœurs, fluidité réelle mesurée,
-   économie de données ou mouvement réduit. Sinon, animations complètes.
-   Aucun bouton pour ça. */
+   économie de données ou mouvement réduit. Sur PC puissant, animations
+   max ; sur téléphone, niveau calme ci-dessus. Aucun bouton pour ça. */
 html.perf-reduced{scroll-behavior:auto}
 html.perf-reduced *,html.perf-reduced *::before,html.perf-reduced *::after{
   animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;
@@ -640,6 +683,7 @@ html.perf-reduced .wait-anim .ring{animation:spinSlow 1.4s linear infinite!impor
 html.perf-reduced .wait-anim .ring svg{animation:spinSlow 1.4s linear infinite reverse!important}
 html.perf-reduced .game-status .conn.bad{animation:blinkdot .9s ease-in-out infinite!important}
 html.perf-reduced .shape:nth-child(n+9){display:none}
+html.perf-reduced #shapes .shape{animation:none!important}
 html.perf-reduced body::before{opacity:.22}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -902,16 +946,29 @@ function toast(msg){
 }
 
 /* ================================================================
-   PERFORMANCE AUTOMATIQUE — animations complètes par défaut.
-   Mode réduit seulement si l'appareil n'est pas assez puissant :
-   peu de mémoire, peu de cœurs, économie de données, mouvement
-   réduit, ou fluidité réelle mesurée trop faible (au démarrage
-   puis pendant les parties, par exemple si l'appareil chauffe).
-   Aucun bouton : la bascule est automatique et silencieuse.
+   PERFORMANCE AUTOMATIQUE — aucun bouton, bascule silencieuse.
+   - PC puissant : animations max (perfFull).
+   - Téléphone : pas de grosses animations (perfPhone) — ni boucles,
+     ni formes animées, ni particules/confettis denses, ni effets
+     lourds dans le terrain. Juste les retours courts nécessaires
+     (appui, score qui pop, message de but, petite traînée, son,
+     vibrations) pour garder le jeu fluide.
+   - PC faible, ou appareil vraiment trop faible : mode réduit
+     automatique (perfReduced) — peu de mémoire, peu de cœurs,
+     économie de données, mouvement réduit, ou fluidité réelle
+     mesurée trop faible (au démarrage puis pendant les parties,
+     par exemple si l'appareil chauffe).
    ================================================================ */
 var perfReduced=document.documentElement.classList.contains("perf-reduced");
+var perfPhone=document.documentElement.classList.contains("perf-phone");
+var perfFull=!perfReduced&&!perfPhone;
 var perfFpsWeak=false;
-window.__perfMode=perfReduced?"reduced":"full";
+function perfModeName(){return perfReduced?"reduced":(perfPhone?"phone":"full")}
+window.__perfMode=perfModeName();
+function detectPhone(){
+  if(window.__isPhoneForAnim)return !!window.__isPhoneForAnim();
+  return !!(window.innerWidth&&window.innerWidth<=700);
+}
 function perfStaticWeak(){
   try{
     if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return true;
@@ -926,14 +983,22 @@ function perfStaticWeak(){
 }
 function applyPerfMode(){
   var reduced=perfStaticWeak()||perfFpsWeak;
-  if(reduced===perfReduced){window.__perfMode=reduced?"reduced":"full";return}
+  var phone=detectPhone();
+  if(reduced===perfReduced&&phone===perfPhone){window.__perfMode=perfModeName();return}
   perfReduced=reduced;
-  document.documentElement.classList.toggle("perf-reduced",reduced);
-  if(reduced&&typeof G!=="undefined"&&G){
-    if(G.particles&&G.particles.length>50)G.particles.length=50;
-    G.rings=[];G.ghosts=[];G.pendingFx=[];G.flash=0;G.shake=0;
+  perfPhone=phone;
+  perfFull=!perfReduced&&!perfPhone;
+  document.documentElement.classList.toggle("perf-reduced",perfReduced);
+  document.documentElement.classList.toggle("perf-phone",perfPhone);
+  if(!perfFull&&typeof G!=="undefined"&&G){
+    /* on coupe net les effets lourds en cours, on garde le jeu */
+    var cap=perfReduced?50:80;
+    if(G.particles&&G.particles.length>cap)G.particles.length=cap;
+    G.rings=[];G.ghosts=[];G.pendingFx=[];G.flash=0;
+    if(perfReduced)G.shake=0;
   }
-  window.__perfMode=reduced?"reduced":"full";
+  window.__perfMode=perfModeName();
+  buildShapes();
   /* la résolution du terrain suit le mode, sans changer sa taille */
   if(typeof currentScreen!=="undefined"&&currentScreen==="scr-game")fitCanvas();
 }
@@ -973,12 +1038,34 @@ try{
   if(motionQuery.addEventListener)motionQuery.addEventListener("change",onMotionChange);
   else if(motionQuery.addListener)motionQuery.addListener(onMotionChange);
 }catch(e){}
+/* téléphone <-> PC : rotation, fenêtre PC qu'on élargit/rétrécit,
+   souris branchée sur une tablette… on re-détecte, sans bouton */
+try{
+  var perfResizeTimer=null;
+  var onPerfResize=function(){
+    clearTimeout(perfResizeTimer);
+    perfResizeTimer=setTimeout(applyPerfMode,120);
+  };
+  window.addEventListener("resize",onPerfResize);
+  window.addEventListener("orientationchange",onPerfResize);
+  ["(pointer: coarse)","(hover: none)"].forEach(function(q){
+    var mq=matchMedia(q);
+    if(mq.addEventListener)mq.addEventListener("change",onPerfResize);
+    else if(mq.addListener)mq.addListener(onPerfResize);
+  });
+}catch(e){}
 
-/* ---------- fond pastel : formes flottantes ---------- */
-(function shapes(){
-  var box=$("shapes"),cols=["#ffd166","#ff8fab","#7bdff2","#95e6a3","#cdb4ff","#ffb26b"];
+/* ---------- fond pastel : formes flottantes ----------
+   Animées et nombreuses seulement en max sur PC puissant.
+   Sur téléphone : quelques formes fixes et discrètes, zéro boucle.
+   En réduit : quelques formes fixes aussi. */
+function buildShapes(){
+  var box=$("shapes");if(!box)return;
+  box.innerHTML="";
+  var cols=["#ffd166","#ff8fab","#7bdff2","#95e6a3","#cdb4ff","#ffb26b"];
   var kinds=["circle","ring","square","triangle","star"];
-  for(var i=0;i<(perfReduced?14:34);i++){
+  var count=perfFull?34:(perfPhone?8:14);
+  for(var i=0;i<count;i++){
     var s=document.createElement("div");
     var kind=kinds[i%kinds.length];
     s.className="shape "+kind;
@@ -988,11 +1075,14 @@ try{
     if(kind==="ring")s.style.borderColor=cols[i%cols.length];
     else s.style.background=cols[i%cols.length];
     s.style.setProperty("--r",((i*47)%70-35)+"deg");
-    s.style.animationDuration=(6+(i%5)*1.3)+"s";
-    s.style.animationDelay=(-i*0.7)+"s";
+    if(perfFull){
+      s.style.animationDuration=(6+(i%5)*1.3)+"s";
+      s.style.animationDelay=(-i*0.7)+"s";
+    }
     box.appendChild(s);
   }
-})();
+}
+buildShapes();
 /* titre lettre par lettre */
 (function heroLetters(){
   var h=$("heroTitle"),txt="Air Hockey",html="";
@@ -1566,14 +1656,14 @@ function playEvent(type,power,team,x,y,slot){
   if(type==="hit"){
     SFX.hit(power);
     if(team===G.myTeam||G.kind==="local")vibe(power>0.55?[18,30,28]:14);
-    if(x!==undefined&&power>0.16){
-      spawnBurst(x,y,TEAM_COL[team]||"#ffd166",Math.round(7+power*20),power);
-      if(power>0.5)spawnRing(x,y,TEAM_COL[team]||"#ffd166",13+power*12,1.2);
+    if(x!==undefined&&power>0.22){
+      spawnBurst(x,y,TEAM_COL[team]||"#ffd166",Math.round(5+power*12),power);
+      if(power>0.65)spawnRing(x,y,TEAM_COL[team]||"#ffd166",13+power*12,1.2);
     }
     if(slot!==undefined&&slot>=0&&G.paddlePop)G.paddlePop[slot]=Math.max(G.paddlePop[slot]||0,0.45+power*0.75);
   }else if(type==="wall"){
     SFX.wall(power);
-    if(x!==undefined&&power>0.3)spawnBurst(x,y,"#7bdff2",Math.round(4+power*10),power*0.8);
+    if(x!==undefined&&power>0.45)spawnBurst(x,y,"#7bdff2",Math.round(3+power*6),power*0.8);
   }
 }
 function goalFx(team,mine){
@@ -1581,15 +1671,15 @@ function goalFx(team,mine){
   var gy=team===0?2:FH-2,col=TEAM_COL[team];
   var frame=$("fieldFrame");
   if(frame&&!perfReduced){frame.classList.remove("goal-flash");void frame.offsetWidth;frame.classList.add("goal-flash")}
-  if(perfReduced)return;
-  G.flash=mine?0.85:0.5;G.flashCol=col;
+  if(!perfFull)return; /* téléphone/réduit : pas de feu d'artifice */
+  G.flash=mine?0.7:0.45;G.flashCol=col;
   spawnRing(50,gy,col,42,2.2);spawnRing(50,gy,"#ffd166",28,1.6);
-  spawnBurst(50,gy,col,42,1);spawnBurst(50,gy,"#ffd166",26,0.85);
-  spawnConfetti(team===0?FH:0,mine?70:34);
+  spawnBurst(50,gy,col,30,1);spawnBurst(50,gy,"#ffd166",18,0.85);
+  spawnConfetti(team===0?FH:0,mine?54:28);
   [0.22,0.45,0.7].forEach(function(d,i){
     G.pendingFx.push({t:d,fn:function(){
       var fx=22+i*28,fy=team===0?26+i*10:FH-26-i*10;
-      spawnBurst(fx,fy,["#ff8fab","#7bdff2","#95e6a3"][i],30,0.9);
+      spawnBurst(fx,fy,["#ff8fab","#7bdff2","#95e6a3"][i],20,0.9);
       spawnRing(fx,fy,["#ff8fab","#7bdff2","#95e6a3"][i],20,1.3);
     }});
   });
@@ -1602,8 +1692,8 @@ function goalScored(team){
   var mine=(G.kind==="local")||team===G.myTeam;
   SFX.goal(mine);
   vibe(mine?[60,50,60,50,140]:[90,60,90]);
-  G.shake=perfReduced?(mine?0.7:0.45):(mine?1.15:0.8);
-  spawnConfetti(team===0?FH:0,mine?46:22);
+  G.shake=perfFull?(mine?0.8:0.55):(mine?0.55:0.35);
+  if(!perfFull)spawnConfetti(team===0?FH:0,mine?46:22);
   goalFx(team,mine);
   if(G.score[team]>=WIN_SCORE){
     endMatch(team);
@@ -1636,16 +1726,16 @@ function endMatch(winnerTeam){
   $("endSub").textContent=sub;
   $("rematchStatus").textContent="";
   $("endPanel").classList.add("on");
-  spawnConfetti(FH/2,mine||G.kind==="local"?90:30);
-  if(!perfReduced&&(mine||G.kind==="local")){
-    G.flash=0.7;G.flashCol="#ffd166";
+  spawnConfetti(FH/2,mine||G.kind==="local"?70:26);
+  if(perfFull&&(mine||G.kind==="local")){
+    G.flash=0.55;G.flashCol="#ffd166";
     spawnRing(50,FH/2,"#ffd166",48,2.2);
     [0.15,0.4,0.65,0.95,1.3].forEach(function(d,i){
       G.pendingFx.push({t:d,fn:function(){
         var fx=16+((i*37)%68),fy=24+((i*53)%(FH-48));
-        spawnBurst(fx,fy,["#ffd166","#ff8fab","#7bdff2","#95e6a3","#cdb4ff"][i%5],38,1);
+        spawnBurst(fx,fy,["#ffd166","#ff8fab","#7bdff2","#95e6a3","#cdb4ff"][i%5],26,1);
         spawnRing(fx,fy,["#ffd166","#ff8fab","#7bdff2","#95e6a3","#cdb4ff"][i%5],24,1.4);
-        spawnConfetti(fy,26);
+        spawnConfetti(fy,18);
       }});
     });
   }
@@ -1886,8 +1976,8 @@ function applySnapshot(snap){
     updateHud(false,team);
     var mine=team===G.myTeam;
     SFX.goal(mine);vibe(mine?[60,50,60,50,140]:[90,60,90]);
-    G.shake=perfReduced?(mine?0.7:0.45):(mine?1.15:0.8);
-    spawnConfetti(team===0?FH:0,mine?46:22);
+    G.shake=perfFull?(mine?0.8:0.55):(mine?0.55:0.35);
+    if(!perfFull)spawnConfetti(team===0?FH:0,mine?46:22);
     goalFx(team,mine);
   }
   if(G.phase==="end"&&prevPhase!=="end"&&!G.ended){
@@ -2013,33 +2103,38 @@ function updateOverlay(force){
   }
 }
 
-/* ---------- confettis et effets (renforcés si puissant) ---------- */
+/* ---------- confettis et effets ----------
+   Denses seulement en max sur PC puissant. Sur téléphone : une petite
+   poignée de confettis courts au but/à la victoire, rien d'autre.
+   Gerbes et anneaux : max PC seulement. */
 var FX_COLS=["#ffd166","#ff8fab","#7bdff2","#95e6a3","#cdb4ff","#ff4d6d","#2f7bff"];
-function fxCap(){return perfReduced?60:460}
+function fxCap(){return perfFull?340:(perfReduced?50:80)}
 function trimFx(){
   var cap=fxCap();
   if(G.particles.length>cap)G.particles.splice(0,G.particles.length-cap);
-  if(G.rings&&G.rings.length>26)G.rings.splice(0,G.rings.length-26);
-  if(G.ghosts&&G.ghosts.length>80)G.ghosts.splice(0,G.ghosts.length-80);
+  var ringCap=perfFull?18:0,ghostCap=perfFull?48:0;
+  if(G.rings&&G.rings.length>ringCap)G.rings.splice(0,G.rings.length-ringCap);
+  if(G.ghosts&&G.ghosts.length>ghostCap)G.ghosts.splice(0,G.ghosts.length-ghostCap);
 }
 function spawnConfetti(canonY,count){
   if(!G)return;
-  if(perfReduced)count=Math.max(8,Math.round(count/3));
-  else count=Math.round(count*2.3);
-  var kinds=perfReduced?["rect"]:["rect","rect","circle","star"];
+  if(perfFull)count=Math.round(count*1.7);
+  else if(perfPhone&&!perfReduced)count=Math.max(8,Math.round(count*0.45));
+  else count=Math.max(8,Math.round(count/3));
+  var kinds=perfFull?["rect","rect","circle","star"]:(perfReduced?["rect"]:["rect","circle"]);
   for(var i=0;i<count;i++){
     G.particles.push({
       kind:kinds[i%kinds.length],
       x:50+(Math.random()*58-29),y:clamp(canonY,4,FH-4),
       vx:(Math.random()*2-1)*58,vy:(canonY>=FH/2?-1:1)*(34+Math.random()*86),
       r:0.85+Math.random()*1.7,col:FX_COLS[i%FX_COLS.length],
-      life:0,max:1.25+Math.random()*1.15,rot:Math.random()*6.28,vr:(Math.random()*2-1)*11
+      life:0,max:perfFull?(1.25+Math.random()*1.15):(0.85+Math.random()*0.65),rot:Math.random()*6.28,vr:(Math.random()*2-1)*11
     });
   }
   trimFx();
 }
 function spawnBurst(x,y,col,count,power){
-  if(!G||perfReduced)return; /* les gerbes sont un bonus "puissant" */
+  if(!G||!perfFull)return; /* les gerbes sont un bonus max PC seulement */
   var kinds=["spark","circle","star","spark"];
   for(var i=0;i<count;i++){
     var a=Math.random()*Math.PI*2,sp=(16+Math.random()*72)*(0.45+(power||0.6));
@@ -2053,7 +2148,7 @@ function spawnBurst(x,y,col,count,power){
   trimFx();
 }
 function spawnRing(x,y,col,maxR,width){
-  if(!G||perfReduced)return;
+  if(!G||!perfFull)return; /* anneaux : max PC seulement */
   G.rings.push({x:x,y:y,col:col,r:2.5,maxR:maxR||22,width:width||1.3,life:0,max:0.62});
   trimFx();
 }
@@ -2080,8 +2175,8 @@ function stepParticles(dt){
   });
   if(G.ghosts)G.ghosts=G.ghosts.filter(function(g){g.life+=dt;return g.life<g.max});
   if(G.paddlePop)for(var i=0;i<G.paddlePop.length;i++)G.paddlePop[i]=Math.max(0,(G.paddlePop[i]||0)-dt*3.4);
-  if(G.flash>0)G.flash=Math.max(0,G.flash-dt*1.9);
-  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*2.4);
+  if(G.flash>0)G.flash=Math.max(0,G.flash-dt*2.4);
+  if(G.shake>0)G.shake=Math.max(0,G.shake-dt*3.2);
 }
 
 /* ---------- dessin du terrain ---------- */
@@ -2118,7 +2213,7 @@ function fitCanvas(){
   var h=Math.floor(w*(horiz?FW/FH:FH/FW));
   /* net sur téléphone, léger sur grand écran PC : on plafonne le
      nombre total de pixels dessinés, pas la taille du terrain */
-  var pixelBudget=perfReduced?1500000:3600000;
+  var pixelBudget=perfFull?3600000:(perfReduced?1500000:2200000);
   var dpr=Math.min(window.devicePixelRatio||1,perfReduced?1.5:2);
   if(w*h*dpr*dpr>pixelBudget)dpr=Math.sqrt(pixelBudget/(w*h));
   dpr=Math.max(1,dpr);
@@ -2166,24 +2261,28 @@ function draw(){
   }else{
     ctx.setTransform(scale,0,0,scale,0,0);
   }
-  ctx.clearRect(0,0,FW,FH);
+  ctx.clearRect(-6,-6,FW+12,FH+12);
   if(!perfReduced&&G.shake>0){
-    ctx.translate((Math.random()*2-1)*G.shake*1.1,(Math.random()*2-1)*G.shake*1.1);
+    ctx.translate((Math.random()*2-1)*G.shake*0.8,(Math.random()*2-1)*G.shake*0.8);
   }
   var disp=G.authority?{puck:G.puck,paddles:G.paddles}:guestDisplayState();
-  /* glace */
-  var grad=ctx.createLinearGradient(0,0,0,FH);
-  grad.addColorStop(0,"#e3f2ff");grad.addColorStop(0.5,"#f4fbff");grad.addColorStop(1,"#e3f2ff");
-  ctx.fillStyle=grad;ctx.fillRect(0,0,FW,FH);
+  /* glace (dégradé en cache ; rempli un peu au-delà des bords pour
+     que la secousse du but ne laisse pas de bande vide clignotante) */
+  if(!draw._iceGrad){
+    var grad=ctx.createLinearGradient(0,0,0,FH);
+    grad.addColorStop(0,"#e3f2ff");grad.addColorStop(0.5,"#f4fbff");grad.addColorStop(1,"#e3f2ff");
+    draw._iceGrad=grad;
+  }
+  ctx.fillStyle=draw._iceGrad;ctx.fillRect(-6,-6,FW+12,FH+12);
   var tNow=nowMs();
-  if(!perfReduced){
-    /* reflets diagonaux qui glissent sur la glace */
+  if(perfFull){
+    /* reflets diagonaux qui glissent sur la glace (max PC seulement) */
     ctx.save();ctx.beginPath();ctx.rect(0,0,FW,FH);ctx.clip();
     for(var bi=0;bi<3;bi++){
       var bx=((tNow/46+bi*86)%(FW+170))-85;
       var bg=ctx.createLinearGradient(bx,0,bx+34,FH);
       bg.addColorStop(0,"rgba(255,255,255,0)");
-      bg.addColorStop(0.5,"rgba(255,255,255,.30)");
+      bg.addColorStop(0.5,"rgba(255,255,255,.22)");
       bg.addColorStop(1,"rgba(255,255,255,0)");
       ctx.fillStyle=bg;
       ctx.save();ctx.translate(bx,0);ctx.rotate(0.42);ctx.fillRect(0,-70,34,FH+150);ctx.restore();
@@ -2193,7 +2292,7 @@ function draw(){
       var sx=(si*37.7)%FW,sy=(si*61.3)%FH;
       var tw=0.5+0.5*Math.sin(tNow/340+si*1.7);
       if(tw<0.55)continue;
-      ctx.globalAlpha=(tw-0.55)*0.9;
+      ctx.globalAlpha=(tw-0.55)*0.7;
       ctx.fillStyle="#ffffff";
       var sr=0.55+tw*0.85;
       ctx.beginPath();
@@ -2215,10 +2314,10 @@ function draw(){
     ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(FW,y);ctx.stroke();
   });
   ctx.strokeStyle="#ff4d6d";ctx.lineWidth=1.5;
-  if(!perfReduced){ctx.setLineDash([5,3.4]);ctx.lineDashOffset=-tNow/42}
+  if(perfFull){ctx.setLineDash([5,3.4]);ctx.lineDashOffset=-tNow/42}
   ctx.beginPath();ctx.moveTo(0,FH/2);ctx.lineTo(FW,FH/2);ctx.stroke();
   ctx.setLineDash([]);
-  if(!perfReduced){
+  if(perfFull){
     for(var ri=0;ri<2;ri++){
       var rp=((tNow/2100)+ri*0.5)%1;
       ctx.strokeStyle="rgba(47,123,255,"+(0.34*(1-rp)).toFixed(3)+")";ctx.lineWidth=1.1;
@@ -2226,32 +2325,32 @@ function draw(){
     }
   }
   ctx.strokeStyle="#2f7bff";ctx.lineWidth=1.3;
-  ctx.beginPath();ctx.arc(50,FH/2,15+(perfReduced?0:Math.sin(tNow/480)*0.8),0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(50,FH/2,15+(perfFull?Math.sin(tNow/480)*0.8:0),0,Math.PI*2);ctx.stroke();
   ctx.fillStyle="#2f7bff";
   ctx.beginPath();ctx.arc(50,FH/2,1.7,0,Math.PI*2);ctx.fill();
   /* points d'engagement */
   ctx.fillStyle="rgba(255,77,109,.65)";
   [[24,FH*0.25],[76,FH*0.25],[24,FH*0.75],[76,FH*0.75]].forEach(function(p,pi){
-    ctx.beginPath();ctx.arc(p[0],p[1],1.6+(perfReduced?0:Math.sin(tNow/380+pi*1.6)*0.45),0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(p[0],p[1],1.6+(perfFull?Math.sin(tNow/380+pi*1.6)*0.45:0),0,Math.PI*2);ctx.fill();
   });
   /* zones de but */
   drawGoalZone(0,topTeam);drawGoalZone(FH,bottomTeam);
-  /* traînée du palet : longue et colorée si l'appareil est puissant */
+  /* traînée du palet : longue et colorée en max PC, courte sur téléphone */
   var puckV=toView(disp.puck);
   G.trail.push({x:puckV.x,y:puckV.y});
-  var trailMax=perfReduced?4:24;
+  var trailMax=perfFull?24:(perfPhone?7:4);
   while(G.trail.length>trailMax)G.trail.shift();
   var puckSpeed=Math.hypot(disp.puck.vx||0,disp.puck.vy||0);
   if(puckSpeed>34){
     var trailCols=["#7bdff2","#95e6a3","#ffd166","#ff8fab","#cdb4ff"];
     G.trail.forEach(function(p,i){
       var f=i/G.trail.length;
-      ctx.globalAlpha=f*(perfReduced?0.16:0.34);
-      ctx.fillStyle=perfReduced?"#241d3a":trailCols[i%trailCols.length];
+      ctx.globalAlpha=f*(perfFull?0.28:(perfPhone?0.18:0.16));
+      ctx.fillStyle=perfFull?trailCols[i%trailCols.length]:"#241d3a";
       ctx.beginPath();ctx.arc(p.x,p.y,PUCK_R*(0.32+0.68*f),0,Math.PI*2);ctx.fill();
     });
     ctx.globalAlpha=1;
-    if(!perfReduced&&puckSpeed>105){
+    if(perfFull&&puckSpeed>105){
       /* lignes de vitesse derrière le palet */
       var va=Math.atan2(disp.puck.vy||0,disp.puck.vx||0);
       if(isFlipped())va+=Math.PI;
@@ -2276,13 +2375,16 @@ function draw(){
     ctx.beginPath();ctx.arc(rv.x,rv.y,r.r*0.68,0,Math.PI*2);ctx.stroke();
   });
   ctx.globalAlpha=1;
-  /* fantômes des raquettes en mouvement */
-  if(!perfReduced){
+  /* fantômes des raquettes en mouvement (max PC seulement) */
+  if(perfFull){
     disp.paddles.forEach(function(p,i){
       var slot=G.slots[i];if(!slot)return;
       var v=toView(p);
-      var last=G.ghosts.length?G.ghosts[G.ghosts.length-1]:null;
-      if(!last||last.slot!==i||Math.hypot(last.x-v.x,last.y-v.y)>2.6){
+      var last=null;
+      for(var gi=G.ghosts.length-1;gi>=0;gi--){
+        if(G.ghosts[gi].slot===i){last=G.ghosts[gi];break}
+      }
+      if(!last||Math.hypot(last.x-v.x,last.y-v.y)>3.2){
         G.ghosts.push({x:v.x,y:v.y,slot:i,col:TEAM_COL[slot.team],life:0,max:0.34});
       }
     });
@@ -2294,68 +2396,8 @@ function draw(){
     });
     ctx.globalAlpha=1;
   }
-  /* raquettes */
-  disp.paddles.forEach(function(p,i){
-    var slot=G.slots[i];if(!slot)return;
-    var v=toView(p);
-    drawPaddle(v.x,v.y,slot,i===G.mySlot||G.kind==="local",i);
-  });
-  /* palet */
-  if(!perfReduced&&puckSpeed>55){
-    ctx.globalAlpha=clamp((puckSpeed-55)/420,0,0.34);
-    ctx.fillStyle="#ffd166";
-    ctx.beginPath();ctx.arc(puckV.x,puckV.y,PUCK_R+2.6+Math.sin(tNow/90)*0.6,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=1;
-  }
-  ctx.fillStyle="rgba(36,29,58,.25)";
-  ctx.beginPath();ctx.ellipse(puckV.x+1,puckV.y+1.6,PUCK_R,PUCK_R*0.82,0,0,Math.PI*2);ctx.fill();
-  ctx.save();
-  ctx.translate(puckV.x,puckV.y);
-  if(!perfReduced&&puckSpeed>30){
-    var pa=Math.atan2(disp.puck.vy||0,disp.puck.vx||0);
-    if(isFlipped())pa+=Math.PI;
-    ctx.rotate(pa);
-    var stretch=1+clamp(puckSpeed/900,0,0.16);
-    ctx.scale(stretch,1/Math.sqrt(stretch));
-    ctx.rotate(-pa);
-  }
-  ctx.fillStyle="#241d3a";
-  ctx.beginPath();ctx.arc(0,0,PUCK_R,0,Math.PI*2);ctx.fill();
-  ctx.strokeStyle="#fffdf7";ctx.lineWidth=1.1;
-  ctx.beginPath();ctx.arc(0,0,PUCK_R-1.05,0,Math.PI*2);ctx.stroke();
-  if(!perfReduced){
-    G.puckSpin=(G.puckSpin||0)+puckSpeed*0.0016;
-    ctx.fillStyle="#7bdff2";
-    for(var di=0;di<3;di++){
-      var da=G.puckSpin+di*2.094;
-      ctx.beginPath();ctx.arc(Math.cos(da)*2.45,Math.sin(da)*2.45,0.72,0,Math.PI*2);ctx.fill();
-    }
-  }
-  ctx.fillStyle="#ff4d6d";
-  ctx.beginPath();ctx.arc(0,0,1.5,0,Math.PI*2);ctx.fill();
-  ctx.restore();
-  /* prénoms sous/au-dessus des raquettes */
-  ctx.font="800 3.6px Archivo, sans-serif";
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  disp.paddles.forEach(function(p,i){
-    var slot=G.slots[i];if(!slot)return;
-    var v=toView(p);
-    var label=slot.name||"Joueur";
-    if(slot.bot&&label.indexOf("Bot")!==0)label+=" (Bot)";
-    var w=ctx.measureText(label).width+3.4;
-    var ly=v.y>FH/2?v.y+paddleR(G.mode)+3.4:v.y-paddleR(G.mode)-3.4;
-    ly=viewHorizontal?clamp(ly,w/2+0.5,FH-w/2-0.5):clamp(ly,3.4,FH-3.4);
-    ctx.save();
-    ctx.translate(v.x,ly);
-    if(viewHorizontal)ctx.rotate(-Math.PI/2); /* prénom lisible à l'horizontale */
-    ctx.fillStyle="rgba(255,253,247,.92)";
-    roundRectPath(ctx,-w/2,-2.5,w,5,2.5);ctx.fill();
-    ctx.strokeStyle="rgba(36,29,58,.55)";ctx.lineWidth=0.45;ctx.stroke();
-    ctx.fillStyle="#241d3a";
-    ctx.fillText(label,0,0.15);
-    ctx.restore();
-  });
-  /* confettis, étincelles et étoiles */
+  /* confettis, étincelles et étoiles : sous les raquettes et le
+     palet, pour ne jamais cacher l'action */
   G.particles.forEach(function(p){
     var v=toView(p);
     ctx.save();
@@ -2381,9 +2423,71 @@ function draw(){
     ctx.restore();
   });
   ctx.globalAlpha=1;
+  /* raquettes */
+  disp.paddles.forEach(function(p,i){
+    var slot=G.slots[i];if(!slot)return;
+    var v=toView(p);
+    drawPaddle(v.x,v.y,slot,i===G.mySlot||G.kind==="local",i);
+  });
+  /* palet */
+  if(perfFull&&puckSpeed>55){
+    ctx.globalAlpha=clamp((puckSpeed-55)/420,0,0.34);
+    ctx.fillStyle="#ffd166";
+    ctx.beginPath();ctx.arc(puckV.x,puckV.y,PUCK_R+2.6+Math.sin(tNow/90)*0.6,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;
+  }
+  ctx.fillStyle="rgba(36,29,58,.25)";
+  ctx.beginPath();ctx.ellipse(puckV.x+1,puckV.y+1.6,PUCK_R,PUCK_R*0.82,0,0,Math.PI*2);ctx.fill();
+  ctx.save();
+  ctx.translate(puckV.x,puckV.y);
+  if(perfFull&&puckSpeed>30){
+    var pa=Math.atan2(disp.puck.vy||0,disp.puck.vx||0);
+    if(isFlipped())pa+=Math.PI;
+    ctx.rotate(pa);
+    var stretch=1+clamp(puckSpeed/900,0,0.16);
+    ctx.scale(stretch,1/Math.sqrt(stretch));
+    ctx.rotate(-pa);
+  }
+  ctx.fillStyle="#241d3a";
+  ctx.beginPath();ctx.arc(0,0,PUCK_R,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#fffdf7";ctx.lineWidth=1.1;
+  ctx.beginPath();ctx.arc(0,0,PUCK_R-1.05,0,Math.PI*2);ctx.stroke();
+  if(perfFull){
+    G.puckSpin=(G.puckSpin||0)+puckSpeed*0.0016;
+    ctx.fillStyle="#7bdff2";
+    for(var di=0;di<3;di++){
+      var da=G.puckSpin+di*2.094;
+      ctx.beginPath();ctx.arc(Math.cos(da)*2.45,Math.sin(da)*2.45,0.72,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.fillStyle="#ff4d6d";
+  ctx.beginPath();ctx.arc(0,0,1.5,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  /* prénoms sous/au-dessus des raquettes */
+  ctx.font="800 3.6px Archivo, sans-serif";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  disp.paddles.forEach(function(p,i){
+    var slot=G.slots[i];if(!slot)return;
+    var v=toView(p);
+    var label=slot.name||"Joueur";
+    if(slot.bot&&label.indexOf("Bot")!==0)label+=" (Bot)";
+    if(slot._lwLabel!==label){slot._lwLabel=label;slot._lw=ctx.measureText(label).width}
+    var w=slot._lw+3.4;
+    var ly=v.y>FH/2?v.y+paddleR(G.mode)+3.4:v.y-paddleR(G.mode)-3.4;
+    ly=viewHorizontal?clamp(ly,w/2+0.5,FH-w/2-0.5):clamp(ly,3.4,FH-3.4);
+    ctx.save();
+    ctx.translate(v.x,ly);
+    if(viewHorizontal)ctx.rotate(-Math.PI/2); /* prénom lisible à l'horizontale */
+    ctx.fillStyle="rgba(255,253,247,.92)";
+    roundRectPath(ctx,-w/2,-2.5,w,5,2.5);ctx.fill();
+    ctx.strokeStyle="rgba(36,29,58,.55)";ctx.lineWidth=0.45;ctx.stroke();
+    ctx.fillStyle="#241d3a";
+    ctx.fillText(label,0,0.15);
+    ctx.restore();
+  });
   /* flash coloré du but / de la victoire */
-  if(!perfReduced&&G.flash>0){
-    ctx.globalAlpha=G.flash*0.26;
+  if(perfFull&&G.flash>0){
+    ctx.globalAlpha=G.flash*0.17;
     ctx.fillStyle=G.flashCol||"#ffd166";
     ctx.fillRect(-4,-4,FW+8,FH+8);
     ctx.globalAlpha=1;
@@ -2392,8 +2496,8 @@ function draw(){
 function drawGoalZone(edgeY,team){
   var col=TEAM_COL[team];
   var top=edgeY===0;
-  /* demi-cercle de zone */
-  if(!perfReduced){
+  /* demi-cercle de zone qui pulse (max PC seulement) */
+  if(perfFull){
     ctx.strokeStyle=col;ctx.globalAlpha=0.22+0.14*Math.sin(nowMs()/420+(top?0:2.2));
     ctx.lineWidth=3.4;
     ctx.beginPath();
@@ -2414,13 +2518,13 @@ function drawGoalZone(edgeY,team){
   /* filet */
   ctx.strokeStyle="rgba(255,253,247,.5)";ctx.lineWidth=0.4;
   for(var x=50-GOAL_HALF+3;x<50+GOAL_HALF;x+=3.6){
-    var wave=perfReduced?0:Math.sin(nowMs()/260+x*0.9)*0.55;
+    var wave=perfFull?Math.sin(nowMs()/260+x*0.9)*0.55:0;
     ctx.beginPath();ctx.moveTo(x,gy);ctx.lineTo(x+wave,gy+4.6);ctx.stroke();
   }
   /* poteaux */
   [50-GOAL_HALF,50+GOAL_HALF].forEach(function(px,pi){
     ctx.fillStyle="#ffd166";
-    ctx.beginPath();ctx.arc(px,edgeY,1.9+(perfReduced?0:Math.sin(nowMs()/300+pi*2.4)*0.32),0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(px,edgeY,1.9+(perfFull?Math.sin(nowMs()/300+pi*2.4)*0.32:0),0,Math.PI*2);ctx.fill();
     ctx.strokeStyle="#241d3a";ctx.lineWidth=0.6;ctx.stroke();
   });
 }
@@ -2431,10 +2535,10 @@ function drawPaddle(x,y,slot,mine,slotIdx){
   ctx.beginPath();ctx.ellipse(x+0.9,y+1.6,r,r*0.86,0,0,Math.PI*2);ctx.fill();
   if(mine&&G.kind!=="local"){
     ctx.strokeStyle="#ffd166";ctx.lineWidth=1.15;
-    if(!perfReduced){ctx.setLineDash([3.2,2.2]);ctx.lineDashOffset=-nowMs()/55}
-    ctx.beginPath();ctx.arc(x,y,r+1.7+(perfReduced?0:Math.sin(nowMs()/220)*0.45),0,Math.PI*2);ctx.stroke();
+    if(perfFull){ctx.setLineDash([3.2,2.2]);ctx.lineDashOffset=-nowMs()/55}
+    ctx.beginPath();ctx.arc(x,y,r+1.7+(perfFull?Math.sin(nowMs()/220)*0.45:0),0,Math.PI*2);ctx.stroke();
     ctx.setLineDash([]);
-    if(!perfReduced){
+    if(perfFull){
       ctx.strokeStyle="rgba(255,209,102,.45)";ctx.lineWidth=0.8;
       ctx.beginPath();ctx.arc(x,y,r+3.1+Math.sin(nowMs()/330)*0.55,0,Math.PI*2);ctx.stroke();
     }
