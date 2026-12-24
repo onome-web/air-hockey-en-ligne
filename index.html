@@ -831,7 +831,7 @@ html.perf-reduced body::before{opacity:.22}
       <div class="seg" id="diffSeg" role="group" aria-label="Niveau du Bot">
         <button data-diff="facile">Facile<small>Il débute</small></button>
         <button data-diff="normal" class="sel">Normal<small>Bon match</small></button>
-        <button data-diff="fort">Fort<small>Très rapide</small></button>
+        <button data-diff="fort">Fort<small>Le plus fort</small></button>
       </div>
       <div class="stack">
         <button class="big-btn pulse" id="btnStartBot" style="background:var(--green)"><svg class="ic"><use href="#i-play"/></svg>Lancer la partie</button>
@@ -1553,14 +1553,15 @@ function relayUnsubscribe(topic){
    L'autorité (hôte en ligne, sinon cet appareil) simule tout.
    ================================================================ */
 var FW=100,FH=185,GOAL_HALF=20.5,PUCK_R=4.5,WIN_SCORE=7;
-/* palet gros et lent : service doux, plafond bas, rebonds amortis */
-var PUCK_SERVE=38,PUCK_MAX=170,PUCK_STALL=44;
+/* palet rapide : service vif, plafond haut, peu de frottement,
+   rebonds qui gardent leur vitesse (voir stepGame) */
+var PUCK_SERVE=62,PUCK_MAX=255,PUCK_STALL=68;
 var TEAM_COL=["#2f7bff","#ff4d6d"];
 var TEAM_NAME=["Bleus","Roses"];
 var DIFFS={
-  facile:{label:"Facile",speed:72,err:10,attack:0.3,reactT:0.3},
-  normal:{label:"Normal",speed:98,err:6,attack:0.65,reactT:0.19},
-  fort:{label:"Fort",speed:132,err:3,attack:0.95,reactT:0.11}
+  facile:{label:"Facile",speed:52,err:17,attack:0.15,reactT:0.48,track:0.42},
+  normal:{label:"Normal",speed:70,err:11,attack:0.38,reactT:0.34,track:0.6},
+  fort:{label:"Fort",speed:92,err:7,attack:0.62,reactT:0.22,track:0.76}
 };
 function paddleR(mode){return mode==="2v2"?4.7:5.4}
 function slotTeam(mode,i){return mode==="2v2"?(i%2):i}
@@ -1755,16 +1756,16 @@ function botThink(i,dt){
   var puck=G.puck;
   var home=slotStart(G.mode,i);
   var gardien=(G.mode==="2v2"&&i>=2);
-  pd.botErrT-=dt;
-  if(pd.botErrT<=0){pd.botErrT=0.35;pd.botErrX=(Math.random()*2-1)*diff.err}
+  pd.botErrT-=diff.reactT;
+  if(pd.botErrT<=0){pd.botErrT=0.45+Math.random()*0.55;pd.botErrX=(Math.random()*2-1)*diff.err}
   var onMySide=team===0?puck.y>FH/2-6:puck.y<FH/2+6;
-  var comingToMe=team===0?puck.vy>8:puck.vy<-8;
+  var comingToMe=team===0?puck.vy>26:puck.vy<-26;
   var puckSpeed=Math.hypot(puck.vx,puck.vy);
   var target={x:home.x,y:home.y};
   pd.strike=false;
   if(G.phase!=="play"){
     /* pendant les pauses, retour à la maison, œil sur le palet */
-    target.x=clamp(lerp(home.x,puck.x,0.35),14,86);
+    target.x=clamp(lerp(home.x,puck.x,0.22),14,86);
     target.y=home.y;
   }else if(onMySide||comingToMe){
     /* prédiction simple de la trajectoire jusqu'à ma ligne */
@@ -1777,30 +1778,31 @@ function botThink(i,dt){
       var span=FW-2*PUCK_R;
       var m=((predX-PUCK_R)%(2*span)+2*span)%(2*span);
       predX=PUCK_R+(m>span?2*span-m:m);
+      predX=lerp(puck.x,predX,diff.track);
     }
     var deep=team===0?puck.y>FH-46:puck.y<46;
-    var canAttack=onMySide&&(!gardien||deep)&&puckSpeed<60+70*diff.attack&&Math.random()<0.98;
-    if(canAttack&&puckSpeed<140){
+    var canAttack=onMySide&&(!gardien||deep)&&puckSpeed<45+55*diff.attack&&Math.random()<0.5+0.4*diff.attack;
+    if(canAttack&&puckSpeed<105){
       /* viser un coin du but adverse, loin de la raquette d'en face */
       var oppGoalY=team===0?0:FH;
       var oppPaddles=G.paddles.filter(function(p,j){return G.slots[j].team!==team});
-      var aimX=50+(Math.random()<0.5?-13:13);
+      var aimX=50+(Math.random()<0.5?-9:9)+(Math.random()*2-1)*diff.err*0.8;
       if(oppPaddles.length){
         var ox=oppPaddles[0].x;
-        aimX=ox<50?63:37;
+        aimX=(ox<50?58:42)+(Math.random()*2-1)*diff.err*0.8;
       }
       var dx=puck.x-aimX,dy=puck.y-oppGoalY;
       var len=Math.hypot(dx,dy)||1;
       var behindDist=paddleR(G.mode)+PUCK_R-0.6;
       var bx=puck.x+dx/len*behindDist,by=puck.y+dy/len*behindDist;
       var distBehind=Math.hypot(pd.x-bx,pd.y-by);
-      if(distBehind<4.2){
-        target.x=puck.x-dx/len*12;target.y=puck.y-dy/len*12;
+      if(distBehind<3.2){
+        target.x=puck.x-dx/len*9;target.y=puck.y-dy/len*9;
         pd.strike=true;
       }else{
         target.x=bx;target.y=by;
       }
-      target.x+=pd.botErrX*0.4;
+      target.x+=pd.botErrX*0.9;
     }else{
       /* défense : couvrir le but sur la trajectoire prédite */
       target.x=clamp(predX+pd.botErrX,16,84);
@@ -1809,7 +1811,7 @@ function botThink(i,dt){
     }
   }else{
     /* palet chez l'adversaire : on se replace */
-    target.x=clamp(lerp(home.x,puck.x,0.4)+pd.botErrX*0.5,14,86);
+    target.x=clamp(lerp(home.x,puck.x,0.25)+pd.botErrX*0.7,14,86);
     target.y=home.y;
   }
   var c=clampPaddleTarget(G.mode,team,target.x,target.y);
@@ -1847,7 +1849,7 @@ function stepGame(dt){
       pd.botThinkT-=dt;
       if(pd.botThinkT<=0){pd.botThinkT=diff.reactT;botThink(i,dt)}
     }
-    var maxSpeed=slot.bot?diff.speed*(pd.strike?1.25:1):255;
+    var maxSpeed=slot.bot?diff.speed*(pd.strike?1.08:1):300;
     var c=clampPaddleTarget(G.mode,slot.team,pd.tx,pd.ty);
     pd.tx=c.x;pd.ty=c.y;
     var dx=pd.tx-pd.x,dy=pd.ty-pd.y;
@@ -1868,7 +1870,7 @@ function stepGame(dt){
   var sdt=dt/sub;
   for(var s=0;s<sub;s++){
     puck.x+=puck.vx*sdt;puck.y+=puck.vy*sdt;
-    var fr=Math.exp(-0.28*sdt);
+    var fr=Math.exp(-0.12*sdt);
     puck.vx*=fr;puck.vy*=fr;
     /* poteaux des buts */
     var posts=[[50-GOAL_HALF,0],[50+GOAL_HALF,0],[50-GOAL_HALF,FH],[50+GOAL_HALF,FH]];
@@ -1880,24 +1882,24 @@ function stepGame(dt){
         puck.x=posts[pi][0]+nx*rr;puck.y=posts[pi][1]+ny*rr;
         var vn=puck.vx*nx+puck.vy*ny;
         if(vn<0){
-          puck.vx-=1.68*vn*nx;puck.vy-=1.68*vn*ny;
-          pushEvent("wall",clamp(-vn/140,0,1),-1);
+          puck.vx-=1.86*vn*nx;puck.vy-=1.86*vn*ny;
+          pushEvent("wall",clamp(-vn/210,0,1),-1);
         }
       }
     }
     /* murs latéraux : position toujours ramenée dans le terrain,
        même si une raquette a poussé le palet dehors */
-    if(puck.x<PUCK_R){puck.x=PUCK_R;if(puck.vx<0){pushEvent("wall",clamp(-puck.vx/150,0,1),-1);puck.vx=-puck.vx*0.68}}
-    if(puck.x>FW-PUCK_R){puck.x=FW-PUCK_R;if(puck.vx>0){pushEvent("wall",clamp(puck.vx/150,0,1),-1);puck.vx=-puck.vx*0.68}}
+    if(puck.x<PUCK_R){puck.x=PUCK_R;if(puck.vx<0){pushEvent("wall",clamp(-puck.vx/220,0,1),-1);puck.vx=-puck.vx*0.86}}
+    if(puck.x>FW-PUCK_R){puck.x=FW-PUCK_R;if(puck.vx>0){pushEvent("wall",clamp(puck.vx/220,0,1),-1);puck.vx=-puck.vx*0.86}}
     /* murs haut / bas, sauf l'ouverture du but */
     var inMouth=Math.abs(puck.x-50)<GOAL_HALF-0.4;
     if(puck.y<PUCK_R&&!inMouth){
       puck.y=PUCK_R;
-      if(puck.vy<0){pushEvent("wall",clamp(-puck.vy/150,0,1),-1);puck.vy=-puck.vy*0.68}
+      if(puck.vy<0){pushEvent("wall",clamp(-puck.vy/220,0,1),-1);puck.vy=-puck.vy*0.86}
     }
     if(puck.y>FH-PUCK_R&&!inMouth){
       puck.y=FH-PUCK_R;
-      if(puck.vy>0){pushEvent("wall",clamp(puck.vy/150,0,1),-1);puck.vy=-puck.vy*0.68}
+      if(puck.vy>0){pushEvent("wall",clamp(puck.vy/220,0,1),-1);puck.vy=-puck.vy*0.86}
     }
     /* buts */
     if(puck.y<-2.6){goalScored(0);return}
@@ -1914,15 +1916,15 @@ function stepGame(dt){
         var rvx=puck.vx-pd3.vx,rvy=puck.vy-pd3.vy;
         var rvn=rvx*nnx+rvy*nny;
         if(rvn<0){
-          puck.vx-=1.62*rvn*nnx;
-          puck.vy-=1.62*rvn*nny;
-          puck.vx+=pd3.vx*0.15;puck.vy+=pd3.vy*0.15;
+          puck.vx-=1.78*rvn*nnx;
+          puck.vy-=1.78*rvn*nny;
+          puck.vx+=pd3.vx*0.22;puck.vy+=pd3.vy*0.22;
           var sp=Math.hypot(puck.vx,puck.vy);
           var paddleSpeed=Math.hypot(pd3.vx,pd3.vy);
-          var minOut=Math.min(150,Math.max(26,paddleSpeed*0.72));
+          var minOut=Math.min(215,Math.max(42,paddleSpeed*0.95));
           if(sp>0.01&&sp<minOut){puck.vx*=minOut/sp;puck.vy*=minOut/sp;sp=minOut}
           if(sp>PUCK_MAX){puck.vx*=PUCK_MAX/sp;puck.vy*=PUCK_MAX/sp}
-          pushEvent("hit",clamp(-rvn/150,0.08,1),G.slots[i].team,i);
+          pushEvent("hit",clamp(-rvn/220,0.08,1),G.slots[i].team,i);
         }
       }
     }
@@ -2619,7 +2621,7 @@ document.addEventListener("keydown",function(e){
 document.addEventListener("keyup",function(e){delete keysDown[e.code]});
 function applyKeyboard(dt){
   if(!G||currentScreen!=="scr-game")return;
-  var speed=165*dt;
+  var speed=205*dt;
   function move(slot,up,left,down,right){
     var pd=G.paddles[slot];if(!pd)return;
     var dx=0,dy=0;
